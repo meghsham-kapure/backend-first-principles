@@ -6,10 +6,9 @@
   1. Let current transactions finish, within a time limit.
   2. Drain connections: stop accepting new requests.
   3. Reply to new requests with "try again later", or queue them in a wait pool.
-  4. Save the full state by committing, or roll back the entire transaction or database operations.
-  5. Notify clients, such as frontend apps, to stop sending requests or switch to the new server.
-  6. Run cleanup tasks, such as flushing logs and deleting temporary files (this is mostly done in the reverse order of access).
-  7. Release resources, such as closing database connections, file handles, and network sockets.
+  4. Notify clients, such as frontend apps, to stop sending requests or switch to the new server.
+  5. Run cleanup tasks, such as flushing logs and deleting temporary files (this is mostly done in the reverse order of access).
+  6. Release resources, such as closing database connections, file handles, and network sockets.
 
 ## Concepts
 
@@ -19,7 +18,7 @@
 
 - The operating system manages all the processes running on the machine. It sends different signals to processes to manage their lifecycle using inter-process communication. Every application process has a handler listening for these signals in the form of keywords.
 
-- Every signal keyword is a combination of `SIG` + a process short name, like `SIGTERM` and `SIGKILL`.
+- Every signal keyword is formed from SIG + a short signal name, such as TERM, INT, or KILL.
 
 - Example
   - Termination signals: used to stop the application.
@@ -38,8 +37,9 @@
   - Job control signals: used to pause, resume, or track the state of processes.
     1. `SIGCHLD`: A child process stopped or exited.
     2. `SIGSTOP`: Pauses the process; cannot be caught or ignored.
-    3. `SIGTSTP`: Stop from the keyboard (`Ctrl+Z`); can be caught.
-    4. `SIGCONT`: Resumes a stopped process.
+    3. `SIGKILL` and `SIGSTOP`: cannot be caught or handled by the application. Handle SIGTERM for graceful shutdown so the application can finish in-flight work and clean up before exiting.
+    4. `SIGTSTP`: Stop from the keyboard (`Ctrl+Z`); can be caught.
+    5. `SIGCONT`: Resumes a stopped process.
 
   - Timer and I/O signals: used to notify the process of a timer expiry or an I/O problem.
     1. `SIGALRM`: Timer set by `alarm()` expired.

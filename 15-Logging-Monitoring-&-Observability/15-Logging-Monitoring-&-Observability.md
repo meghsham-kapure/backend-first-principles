@@ -176,26 +176,20 @@ The logger filters messages below the configured severity. For example, with the
 
 For an Express application using ESM and npm:
 
-```
+```shell
 npm install pino
 npm install @opentelemetry/api @opentelemetry/sdk-node @opentelemetry/auto-instrumentations-node
 npm install @opentelemetry/exporter-trace-otlp-http @opentelemetry/exporter-metrics-otlp-http
 npm install @opentelemetry/sdk-metrics
 ```
 
-OpenTelemetry's JavaScript SDK supports automatic instrumentation for many popular frameworks and libraries, including HTTP and Express.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://opentelemetry.io&sz=32)
-
-OpenTelemetry
-
-+1
+OpenTelemetry's JavaScript SDK supports automatic instrumentation for many popular frameworks and libraries, including HTTP and Express.
 
 ### 5. Configure the Logger
 
 Create `src/config/logger.js`:
 
-```
+```js
 import pino from "pino";
 
 export const logger = pino({
@@ -213,7 +207,7 @@ export const logger = pino({
 
 Install the development formatter:
 
-```
+```js
 npm install -D pino-pretty
 ```
 
@@ -221,7 +215,7 @@ This gives you readable console output in development and structured JSON in pro
 
 Example:
 
-```
+```js
 logger.info("Connecting to database");
 logger.info("Background job server started");
 logger.info("HTTP server started");
@@ -235,7 +229,7 @@ Avoid logging passwords, access tokens, or other secrets.
 
 Create `src/instrumentation.js`:
 
-```
+```js
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
@@ -257,21 +251,15 @@ sdk.start();
 
 Configure these environment variables:
 
-```
+```env
 NODE_ENV=development
 OTEL_SERVICE_NAME=todo-api
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ```
 
-Start instrumentation before loading Express or database libraries. For an ESM application, verify the OpenTelemetry ESM loader requirements for your Node.js and package versions; instrumentation loaded too late may fail to capture requests.&#x20;
+Start instrumentation before loading Express or database libraries. For an ESM application, verify the OpenTelemetry ESM loader requirements for your Node.js and package versions; instrumentation loaded too late may fail to capture requests.
 
-[image](https://www.google.com/s2/favicons?domain=https://opentelemetry.io&sz=32)
-
-OpenTelemetry
-
-+1
-
-For example, use a dedicated startup entry point that initializes instrumentation before importing your application, or follow the official [OpenTelemetry JavaScript setup](https://opentelemetry.io/docs/languages/js/?utm_source=chatgpt.com).
+For example, use a dedicated startup entry point that initializes instrumentation before importing your application, or follow the official [OpenTelemetry JavaScript setup](https://opentelemetry.io/docs/languages/js/).
 
 Important: this configuration exports traces and metrics, not Pino logs. Logs need their own collection pipeline, which is covered below.
 
@@ -281,14 +269,17 @@ OpenTelemetry's automatic HTTP/Express instrumentation creates request spans. Ad
 
 Create `src/middleware/observability.js`:
 
-```
+```js
 import { trace } from "@opentelemetry/api";
 
 export function observabilityMiddleware(req, res, next) {
   const span = trace.getActiveSpan();
 
   span?.setAttribute("http.request_id", req.id ?? "unknown");
-  span?.setAttribute("deployment.environment", process.env.NODE_ENV ?? "development");
+  span?.setAttribute(
+    "deployment.environment",
+    process.env.NODE_ENV ?? "development",
+  );
 
   // Add authenticated user attributes after authentication middleware.
   if (req.user?.id) {
@@ -301,7 +292,7 @@ export function observabilityMiddleware(req, res, next) {
 
 Register it after request-ID and authentication middleware, where those values are available:
 
-```
+```js
 app.use(observabilityMiddleware);
 ```
 
@@ -311,7 +302,7 @@ Do not attach IP addresses, emails, or other personal data to traces unless you 
 
 Example `src/services/todo.service.js`:
 
-```
+```js
 import { trace, SpanStatusCode } from "@opentelemetry/api";
 import { logger } from "../config/logger.js";
 import { Todo } from "../models/todo.model.js";
@@ -328,10 +319,7 @@ export async function createTodo({ userId, title, priority }) {
         span.setAttribute("todo.priority", String(priority));
       }
 
-      logger.info(
-        { userId, title, priority },
-        "Creating to-do",
-      );
+      logger.info({ userId, title, priority }, "Creating to-do");
 
       const todo = await Todo.create({
         userId,
@@ -342,10 +330,7 @@ export async function createTodo({ userId, title, priority }) {
       span.setAttribute("todo.id", String(todo.id));
       span.addEvent("todo.created");
 
-      logger.debug(
-        { todoId: String(todo.id) },
-        "To-do created successfully",
-      );
+      logger.debug({ todoId: String(todo.id) }, "To-do created successfully");
 
       logger.info(
         {
@@ -395,7 +380,7 @@ The original demo lets you open a log and navigate to its associated trace. To r
 
 For example, extend your Pino logger configuration with a `mixin`:
 
-```
+```js
 import pino from "pino";
 import { trace } from "@opentelemetry/api";
 
@@ -495,17 +480,11 @@ scrape_configs:
 
 #### Loki and Alloy
 
-Configure Alloy to collect Docker container logs and forward them to Loki. The official [Alloy-to-Loki guide](https://grafana.com/docs/loki/latest/send-data/alloy/?utm_source=chatgpt.com) documents the required collection and forwarding components.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://grafana.com&sz=32)
-
-Grafana Loki documentation
-
-+1
+Configure Alloy to collect Docker container logs and forward them to Loki. The official [Alloy-to-Loki guide](https://grafana.com/docs/loki/latest/send-data/alloy/) documents the required collection and forwarding components.
 
 Make sure the Docker socket and Loki endpoint are accessible to Alloy. Also ensure the application writes its Pino logs to stdout so they can be collected.
 
-For the full setup, use the official [OpenTelemetry JavaScript documentation](https://opentelemetry.io/docs/languages/js/?utm_source=chatgpt.com) and [Grafana Alloy documentation](https://grafana.com/docs/alloy/latest/?utm_source=chatgpt.com).
+For the full setup, use the official [OpenTelemetry JavaScript documentation](https://opentelemetry.io/docs/languages/js/) and [Grafana Alloy documentation](https://grafana.com/docs/alloy/latest/).
 
 ### 11. Connect Grafana to the Data Sources
 
@@ -544,6 +523,4 @@ These are Node.js/V8 runtime measurements, not Go runtime metrics. Use a Node.js
 
 Application instrumentation → OpenTelemetry Collector → Prometheus / Jaeger, with Alloy forwarding logs to Loki → Grafana for investigation.
 
-OpenTelemetry JavaScript has stable tracing and metrics support, while its native logs support remains under development. Using Pino for structured application logs and Alloy for log collection is therefore a practical open-source approach.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://opentelemetry.io&sz=32)
+OpenTelemetry JavaScript has stable tracing and metrics support, while its native logs support remains under development. Using Pino for structured application logs and Alloy for log collection is therefore a practical open-source approach.

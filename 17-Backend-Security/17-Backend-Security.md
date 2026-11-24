@@ -28,8 +28,6 @@
 
 #### 1. SQL Injection
 
-![SQL Injection Attack](./reference-images/sql-injection-attack.png)
-
 - The happy flow of the application would be: `user fills the input data -> request generation from the frontend for input processing -> backend validates, routes, and processes input -> modified data gets added to the database via SQL with the user's input`.
 
 - But if the user input is just string concatenation in the SQL query, and an attacker somehow gets the entire query used to modify the data, they can modify the data by just changing the user input in plain text.
@@ -94,7 +92,7 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
   2. Add backdoors to the system
   3. Stream data or code to somewhere
 
-- The fix for these is validating inputs, separating the code from user input, and processing the input as data only.
+- The fix for these is validating inputs, separating the code from user input, and processing the input as data only. In Node.js, use `execFile` with an argument array instead of `exec` so user input is passed as data, not interpreted by a shell.
 
 ### Authentication Attacks
 
@@ -117,10 +115,10 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
 
 - This protects against outside attacks and insider breaches in which passwords can be stolen and reused. Reused passwords can also be hidden from an attacker, because different systems use different hash algorithms and salts.
 
-- Argon2id, bcrypt, and SSMT algorithms are the most recommended for hashing.
+- Argon2id, bcrypt, and scrypt algorithms are the most recommended for hashing.
 
 - Common Password Attacks:
-  1. Brute Force Attack: An attacker tries all possible combinations of passwords until the correct one is found. Solution: Strong password policies, using uncommon and slow hash algorithms, account lockouts, and rate limiting.
+  1. Brute Force Attack: An attacker tries all possible combinations of passwords until the correct one is found. Solution: Strong password policies, using standard slow hash algorithms such as Argon2id and bcrypt, account lockouts, and rate limiting.
 
   2. Dictionary and Rainbow Table Attacks: An attacker uses a precompiled list of common passwords (dictionary attack) or precomputed tables of hashed passwords (rainbow table attack) to guess or reverse-engineer the original password. Solution: Use complex passwords, avoid common words, and use salted hashes with strong hashing algorithms.
 
@@ -178,7 +176,7 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
   2. Per account: Fails when an attacker tries the same method or credentials but on different accounts.
   3. Global rate limiting: The system accounts for attempts made system-wide, and the failure and success rate decides when to lock the system. This can be prevented through triggering mechanisms to block IPs and by showing security mechanisms like CAPTCHA.
 
-### Loop-whole Flows After Authentication and Authorization
+### Loophole Flows After Authentication and Authorization
 
 - Even if the user has passed the authentication and authorization mechanisms, it does not mean the user is allowed to perform an operation without validating their clearance over that operation.
 - Example: when a user has established the authentication and authorization of their identity, they should only see the data they are entitled to see and edit, and this check should be present at all routing, service, and repository layers.
@@ -272,7 +270,7 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
 
 ### Stored XSS (Stored Cross-Site Scripting)
 
-- Stored XSS occurs when an attacker injects malicious JavaScript into a website through input, and the backend accepts an stores that inputted script in the database. When another user visits the page displaying that data, the browser executes the malicious script.
+- Stored XSS occurs when an attacker injects malicious JavaScript into a website through input, and the backend accepts and stores that inputted script in the database. When another user visits the page displaying that data, the browser executes the malicious script.
 
 - Example
   1. An attacker submits a comment containing malicious JavaScript designed to send accessible browser cookies to a remote server.
@@ -343,10 +341,10 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
    - To prevent this, return generic error messages to clients in production while keeping detailed error information in server logs.
 
 4. Using Missing or Incorrect Security Headers:
-   - Missing or incorrectly configured security headers can expose applications to attacks such as XSS and clickjacking.
+   - Missing or incorrectly configured security headers can expose applications to attacks such as XSS and click-jacking.
    - To prevent this, configure appropriate security headers:
      - CSP (`Content-Security-Policy`): Helps prevent XSS by controlling which scripts and resources the browser can load or execute.
-     - X-Frame-Options: Helps prevent clickjacking by controlling whether your website can be embedded in frames.
+     - X-Frame-Options: Helps prevent click-jacking by controlling whether your website can be embedded in frames.
 
 5. Unsafe Data Conversion:
    - Assuming data types, formats, or behavior when data crosses application boundaries or gets converted from one format to another can introduce security vulnerabilities.
@@ -370,6 +368,6 @@ SELECT * FROM users WHERE username = ''; DROP TABLE users;
 
 ### Resources
 
-- PortSwigger Web Security Academy: [https://portswigger.net/web-security/all-materials](https://portswigger.net/web-security/all-materials?utm_source=chatgpt.com)
-- OWASP Top 10: [https://owasp.org/www-project-top-ten/](https://owasp.org/www-project-top-ten/?utm_source=chatgpt.com)
-- OWASP Cheat Sheet Series: [https://cheatsheetseries.owasp.org/](https://cheatsheetseries.owasp.org/?utm_source=chatgpt.com)
+- PortSwigger Web Security Academy: [https://portswigger.net/web-security/all-materials](https://portswigger.net/web-security/all-materials)
+- OWASP Top 10: [https://owasp.org/www-project-top-ten/](https://owasp.org/www-project-top-ten/)
+- OWASP Cheat Sheet Series: [https://cheatsheetseries.owasp.org/](https://cheatsheetseries.owasp.org/)

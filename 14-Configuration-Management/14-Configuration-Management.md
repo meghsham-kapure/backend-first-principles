@@ -95,7 +95,7 @@
 ### Dynamic Configuration
 
 - Some configuration can be reloaded without restarting the application (like feature flags), while other changes need a restart or redeploy.
-- It can implemented with a configuration reloader like a Kubernetes DaemonSet, or a process manager like PM2.
+- It can implemented with a configuration reloader like a ConfigMap reload sidecar or a tool like Reloader, or a process manager like PM2.
 
 > Configuration Precedence : When a setting is defined in more than one place, a fixed order decides which value wins, for example: defaults < config files < environment variables < CLI flags.
 

@@ -4,7 +4,7 @@
 
 - Latency is the time taken by the system from the user request until the response is rendered. The lower the latency, the more performant the system is.
 
-- Average is the `sum of all values / totalCount`, showing the typical value. 4=liers (extreme values) affect it and can create false averages, whereas percentile is the rank of a value compared to the rest of the values. For example, the 90th percentile means you scored higher than 90% of people. Outliers do not affect it.
+- Average is the `sum of all values / totalCount`, showing the typical value. outliers (extreme values) affect it and can create false averages, whereas percentile is the rank of a value compared to the rest of the values. For example, the 90th percentile means you scored higher than 90% of people. Outliers do not affect it.
 
 - In backend, average latency is the mean: `total time of all requests ÷ request count`.
   - All requests average 50 ms, but a few very slow requests can skew it and hide problems.
@@ -18,7 +18,7 @@
 
   - `p50 = 50 ms` : half of all requests finish within 50 ms. This is the median, or typical, request.
 
-- Suppose 100 requests take 50 ms each, except 5 that take 2,000 ms. The average is about 148 ms, which looks fine, but p99 is 2,000 ms, which exposes the slow requests the average hides.
+- Suppose 100 requests include 95 fast requests at 50 ms and 5 slow requests at 2,000 ms. The average is 147.5 ms (about 148 ms), which looks fine, but p99 is 2,000 ms, which exposes the slow requests the average hides.
 
 - In latency, we mostly consider percentiles (`p95`, `p99`) rather than the average, because the average hides slow requests, while percentiles show what the slowest users actually experience. The average is still useful as a rough overall indicator.
 
@@ -30,13 +30,13 @@
 
 ## Utilization
 
-- Suppose a hotel serves biryani, and one person is enough to serve 10 customers, with every customer getting their order within 5 minutes. After that, with every added customer, 30 seconds is added to the waiting time as the number of customers grows. Also, the hotel has seating for 20 customers at a time. If on average each customer takes 10 minutes at the table, any customer after the 20th has to wait until previous customers are served and finish their biryani. In order to serve the customers better we can improve the serving time or increase the number of seats in hotel.
+- Suppose a hotel serves biryani, and one person is enough to serve 10 customers, with every customer getting their order within 5 minutes. After that, with every added customer, 30 seconds is added to the waiting time as the number of customers grows. Also, the hotel has seating for 20 customers at a time. If on average each customer takes 10 minutes at the table, any customer after the 20th has to wait until previous customers are served and finish their biryani. In order to serve the customers better we can improve the serving time or increase the number of seats in hotel. This illustrates the latency curve: as utilization approaches capacity, waiting time rises sharply.
 
 - Similarly, in a backend system, as more requests are accepted, the server's utilization goes higher and the serving time for each parallel request also grows. Once the limit of parallel requests is reached, the extra requests wait in a queue. The more requests in the queue, the longer each new request has to wait. To improve response time, we can scale vertically by adding more resources to the server, or scale horizontally by adding more replicas of the application.
 
 - Zero utilization means the server is idle and doing nothing at all, and max-out utilization means the server is being used to its fullest capacity and can crash if more load is forced on it.
 
-- As utilization increases, latency also increases. At low utilization, system goes closer to idle state. Latency rises wit utilization ans as utilization reaches to its fullest capacity, latency of system grows until server is completely.
+- As utilization increases, latency also increases. At low utilization, system goes closer to idle state. Latency rises with utilization, and as utilization approaches its limit, it grows sharply until the server is completely overwhelmed.
 
 ![Latency And Utilization curve](./reference-images/latency-and-utilization-curve.png)
 
@@ -44,7 +44,7 @@
 
 - Something that takes longer time to process and slowing down the system is the bottleneck of system like database operations taking too much of time that slows down the whole processes.
 
-> If you are anticipating an requests and utilization surges then its recommend to upgrade the system resources and keep an buffer in case of more load or backup machines if anything fails. Thumb rule of resources procurement it normal usage should be consuming 60-80% and rest stay reserver for spiking traffic.
+> If you are anticipating an requests and utilization surges then its recommend to upgrade the system resources and keep an buffer in case of more load or backup machines if anything fails. Thumb rule of resources procurement it normal usage should be roughly 60-70%, with the rest reserved for traffic spikes.
 
 ### Bottleneck Monitoring
 
@@ -124,17 +124,14 @@ By the above example, we can understand the problem with making assumptions with
   3. Write-Behind (Write-Back): Write data to the cache first and asynchronously persist it to the database later, improving write performance but introducing a risk of data loss if the cache fails before the data is persisted.
 
 - Cache Hit Rate:
-
   - The percentage of cache requests successfully served from the cache instead of fetching data from the database.
 
   - 90% hit rate means 90 out of every 100 requests are served from the cache, while the remaining 10 require fetching data from the database.
 
   - If the cache hit rate is low, the following factors might be responsible:
-    1. Large TTL: Cached data may remain stale or may not be refreshed appropriately. (Note: A large TTL does not directly cause a low hit rate.)
+    1. Insufficient Cache Size: The cache may evict frequently accessed data due to limited capacity.
 
-    2. Insufficient Cache Size: The cache may evict frequently accessed data due to limited capacity.
-
-    3. Data Access Patterns: Frequently requested data may change over time, or user access patterns may vary, resulting in more cache misses.
+    2. Data Access Patterns: Frequently requested data may change over time, or user access patterns may vary, resulting in more cache misses.
 
 ## Scaling
 
@@ -145,7 +142,6 @@ By the above example, we can understand the problem with making assumptions with
 - When you increase the resources of a single machine (CPU, RAM, etc.) to handle more traffic, it is called vertical scaling (scaling up).
 
 - Advantages:
-
   1. Simpler and less complex because the application continues running on the same machine.
 
   2. Generally cheaper than horizontal scaling.
@@ -153,7 +149,6 @@ By the above example, we can understand the problem with making assumptions with
   3. No need to manage multiple application instances or configure a load balancer.
 
 - Disadvantages:
-
   1. Has hardware limitations and cannot scale indefinitely as traffic grows.
 
   2. Creates a Single Point of Failure (SPOF) because the entire application depends on a single machine.
@@ -161,7 +156,6 @@ By the above example, we can understand the problem with making assumptions with
   3. Without geographic distribution, users accessing the application from distant regions may experience higher network latency.
 
 - Trade-offs:
-
   1. Upgrading hardware may require stopping the application and restarting it, depending on the infrastructure.
 
   2. Scaling down when traffic decreases may also require downtime.
@@ -171,7 +165,6 @@ By the above example, we can understand the problem with making assumptions with
 - When you increase the number of application replicas across multiple machines and distribute incoming requests among them using a load-balancing algorithm, it is called horizontal scaling (scaling out). Its a technique of managing multiple server instances and distributing incoming requests using a load balancer.
 
 - Advantages:
-
   1. Depending on traffic, the system can easily scale up or down by adding or removing application instances.
 
   2. If one server fails, incoming requests can be routed to another healthy server, improving availability and reducing downtime.
@@ -179,7 +172,6 @@ By the above example, we can understand the problem with making assumptions with
   3. Geographic distribution can be improved by deploying servers across multiple regions where the user base is located, minimizing network latency.
 
 - Disadvantages:
-
   1. Every additional server increases infrastructure costs and management complexity.
 
   2. Requires a load balancer to distribute incoming requests.
@@ -189,7 +181,6 @@ By the above example, we can understand the problem with making assumptions with
   4. Inter-server communication, server availability, and automatic recovery after failures introduce additional complexity.
 
 - Trade-offs:
-
   1. A load balancer requires proper configuration, including routing algorithms, health checks, and connection management.
 
   2. Every solution to these challenges involves trade-offs in terms of cost, complexity, performance, and availability.
@@ -199,7 +190,6 @@ By the above example, we can understand the problem with making assumptions with
 - Statelessness is a core concept that enables horizontal scaling. It requires the application to be designed so that no server instance stores client-specific state exclusively in its local memory or storage. Instead, state should be stored and shared through external services such as Redis or a database, allowing any server instance to handle incoming requests.
 
 - Common examples of implementing statelessness in an application are:
-
   1. Session Data Storage: Storing session data to validate user sessions, track revoked tokens, and maintain temporary records of blocked or rate-limited users. This allows any server instance to validate a user's session without depending on locally stored session data.
 
   2. Caching: Storing frequently requested data in a shared cache such as Redis. This allows every server instance to access the same cached data instead of maintaining separate local caches.
@@ -211,7 +201,6 @@ By the above example, we can understand the problem with making assumptions with
   5. Application State: Storing shared application state, such as user preferences, shopping carts, and temporary workflow data, in a centralized database or distributed cache so that any server instance can access and update it.
 
 - Design of distributed application servers should follow these rules:
-
   1. Don't store client-specific state exclusively on an individual server instance, use shared external storage.
 
   2. Results should be consistent regardless of which server instance processes the request.
@@ -235,7 +224,6 @@ By the above example, we can understand the problem with making assumptions with
 ![Load-balancer](./reference-images/load-balancer.png)
 
 - Flow of server in distributed system and load balancer
-
   1. Client sends an HTTP request.
 
   2. Load balancer receives the request.
@@ -248,8 +236,7 @@ By the above example, we can understand the problem with making assumptions with
 
   6. Load balancer forwards the response to the client.
 
-- Algorithm perfuming the server selection are
-
+- Algorithms performing server selection are
   1. Round Robin:
      - The load balancer maintains a list of healthy servers and forwards requests sequentially to each server. For example, if there are 3 servers, the first request goes to Server 1, the second to Server 2, the third to Server 3, and the fourth goes back to Server 1. This cycle continues.
      - Round Robin works best when requests have approximately equal processing requirements and all servers have similar resource capacities.
@@ -272,7 +259,6 @@ By the above example, we can understand the problem with making assumptions with
      - Some implementations also consider the number of active connections to avoid overloading a server.
 
 - Load Balancer Handling Server Crashes:
-
   - Every server has a health check endpoint that provides information about the server's health with minimal processing and a quick, short response.
 
   - The load balancer periodically polls (sends requests to) each server to check its health. If the server responds successfully, the load balancer continues forwarding user requests to it.
@@ -318,19 +304,17 @@ By the above example, we can understand the problem with making assumptions with
 - To split the database, we define a shard key that determines which database stores each record.
 
 - Examples:
-
   - Orders Database: Shard order records based on the customer's geographical region.
 
   - Payments Database: Shard payment records based on quarterly or yearly time periods.
 
 - The backend application handles the logic of determining which database to query based on the shard key.
 
-- Contemporary distributed database services include PlanetScale (MySQL with Vitess), NeonDB (serverless PostgreSQL built on Rust), CockroachDB, `YugaByteDB`, and many others. They provide solutions such as sharding, replication, and distributed transactions. As a backend engineer, prefer using these managed services to avoid the complexity of self-hosting, configuring, and maintaining distributed database infrastructure.
+- Contemporary distributed database services include PlanetScale (MySQL with Vitess), NeonDB (serverless PostgreSQL), CockroachDB, `YugaByteDB`, and many others. They provide solutions such as sharding, replication, and distributed transactions. As a backend engineer, prefer using these managed services to avoid the complexity of self-hosting, configuring, and maintaining distributed database infrastructure.
 
 ### CDN Caching
 
 - Request Latency and Distance Limitation :
-
   - The fastest medium for data transmission is currently fiber-optic cable, which transfers data using light. Light travels through optical fiber at approximately 200,000 km/s.
 
   - When a request is made from Tokyo, Japan, to a server in AWS US-East-1 which is in Northern Virginia (approximately 10,900 km), the theoretical minimum one-way transmission time is around 55 ms, resulting in a minimum round-trip time (request and response) of around 110 ms. In reality, network routing and infrastructure add latency, so the actual round-trip time can be around 130–200 ms. This does not even include server-side request processing or external service calls like DB.
@@ -351,14 +335,13 @@ By the above example, we can understand the problem with making assumptions with
     | External service call (email API/SMTP) | 100–300 ms        |
     | Response serialization                 | 1–5 ms            |
 
-    Estimated total: 351–765 ms for medium complexity query
+    Estimated total: 351–788 ms for medium complexity query
 
   - With a CDN edge server in Tokyo or a nearby location, we can reduce the network distance to approximately 100–200 km, bringing the theoretical minimum round-trip latency down to around 1–2 ms. Actual latency will be higher due to network routing and processing overhead.
 
   - CDN servers are deployed across many regions worldwide, reducing latency for users by serving content from nearby edge locations. However, CDNs are primarily used to cache and serve static content such as images, videos, CSS, JavaScript, and other media files. For APIs, we can cache responses that do not change frequently, such as product catalogs on an e-commerce website or trending data on a social media platform With cache invalidation techniques to replace stale data with updated data.
 
 - DDoS Attacks :
-
   - In a DDoS (Distributed Denial-of-Service) attack, attackers use a network of compromised computers (bots) distributed worldwide to generate massive amounts of malicious traffic within a short period. This flood of requests can overwhelm the server's resources, making the application unavailable to legitimate users. In distributed applications with auto-scaling, the attack can also trigger additional server instances, resulting in unexpectedly high infrastructure costs and financial damage.
 
   - A CDN helps prevent DDoS attacks by filtering and absorbing malicious traffic across its globally distributed edge network before it reaches the origin server. It uses mechanisms such as rate limiting, traffic filtering, bot detection, and WAF rules to block malicious requests while allowing legitimate traffic.
@@ -388,13 +371,11 @@ By the above example, we can understand the problem with making assumptions with
 - Perceived latency plays a crucial role in any application, and for asynchronous tasks, users can get annoyed when they don't know how long the task will take.
 
 - For example, when a user registers or adds a new email to their account, the system sends a verification link to that email address.
-
   - If the request is valid and accepted for processing, the server first sends an acknowledgement with the status `202 Accepted`, meaning the request has been accepted but processing is not yet complete.
 
   - The email is sent by an external service that picks emails from a queue one by one, so if other emails are already pending, the user may receive theirs late.
 
   - The frontend cannot keep the user waiting until the email is sent and verified; it should respond immediately and handle the rest asynchronously.To handle this, a verification status indicator is added beside the email. The status updates to its new state when the user refreshes the page or when the frontend fetches the latest status from the server after 15 seconds:
-
     - It shows as pending by default.
 
     - It updates to green once the user verifies the email.
@@ -422,7 +403,6 @@ By the above example, we can understand the problem with making assumptions with
 - In applications such as ERP systems, multiple modules, such as inventory, accounting, HR, and sales, are integrated into a single application.
 
 - Advantages:
-
   1. Simple to develop, deploy, and test.
 
   2. Suitable for early-stage projects with a small development team, limited users, and a relatively small codebase.
@@ -434,7 +414,6 @@ By the above example, we can understand the problem with making assumptions with
   5. Simple data management using a single database.
 
 - Disadvantages:
-
   1. Application components are tightly coupled. A failure in a critical component can affect the entire application.
 
   2. The entire application must generally use the same technology stack.
@@ -451,10 +430,9 @@ By the above example, we can understand the problem with making assumptions with
 
 - Microservices are an architectural style in which an application is divided into multiple independent services, each handling a specific function, so that load and responsibilities are shared across them. It is often the next stage as an application grows in very large scale and complexity.
 
-- In an application like Google Pay, for example, payments and UPI API integration are handled by one service, while other functionalities such as recharges, AutPay, and CIBIL score checks are handled by separate services.
+- In an application like Google Pay, for example, payments and UPI API integration are handled by one service, while other functionalities such as recharges, AutoPay, and CIBIL score checks are handled by separate services.
 
 - Advantages:
-
   1. Independent development, deployment, and testing of individual services.
 
   2. Each service can use a different technology stack.
@@ -468,7 +446,6 @@ By the above example, we can understand the problem with making assumptions with
   6. Multiple development teams can work independently on different services.
 
 - Disadvantages:
-
   1. More complex to develop, deploy, and maintain.
 
   2. Requires inter-service communication, introducing network latency and potential failures.
@@ -492,7 +469,6 @@ By the above example, we can understand the problem with making assumptions with
 - If you choose larger and more powerful resources to handle potential traffic, but the expected users or workload do not materialize, your infrastructure remains underutilized while still consuming money. This results in unnecessary infrastructure costs.
 
 - Auto-scaling can solve this issue to some extent by automatically increasing or decreasing resources based on demand, especially when traffic is predictable or increases gradually.
-
   - Scaling up and down takes time because the system must first detect the traffic surge and then provision additional resources.
 
   - Minimum and maximum resource limits must be configured. If traffic exceeds the maximum capacity, the system can become overwhelmed. If the minimum capacity is too high, resources may remain underutilized.
@@ -508,11 +484,9 @@ By the above example, we can understand the problem with making assumptions with
 ### Problems
 
 1. Cold-Start Time:
-
    - To reduce cold starts, providers use provisioned concurrency or keep-alive mechanisms to maintain warm instances. However, keeping too many instances running increases costs and use of lightweight frameworks and faster-starting runtimes, such as Go and Python, to reduce function initialization and execution environment startup time.
 
    - To reduce function initialization time using lightweight execution environments these tech can help:
-
      - KVM and Firecracker (AWS Lambda): Firecracker uses KVM to run lightweight microVMs with faster startup times and lower overhead than traditional VMs.
 
      - V8 isolates (Cloudflare Workers): Provide lightweight JavaScript execution environments that allow code to run without booting a separate VM or operating system for each isolate.
@@ -520,13 +494,11 @@ By the above example, we can understand the problem with making assumptions with
    - Regardless of the technology or approach used, serverless architectures may still experience some cold start latency. This is an inherent limitation of on-demand execution environments.
 
 2. Limits:
-
    - Serverless platforms impose execution time limits on individual function invocations. These limits vary by provider and service, ranging from seconds to several minutes or even hours.
 
    - Therefore, serverless functions are generally better suited for short-lived tasks rather than long-running processes.
 
 3. Statelessness:
-
    - Serverless functions are stateless, meaning each invocation is independent and does not guarantee access to data stored in memory during previous invocations.
 
    - Any state that needs to persist between invocations must be stored in external services such as databases or caches.
@@ -534,13 +506,11 @@ By the above example, we can understand the problem with making assumptions with
 ### Applications
 
 - Right:
-
   1. Short-lived, event-driven tasks that process a single operation and terminate, such as media processing (image enhancement, video processing, document scanning), biometric authentication, and event-based computations.
 
   2. Scheduled tasks, webhooks, notifications, and background jobs.
 
 - Wrong:
-
   1. Latency-sensitive applications requiring consistently low response times, such as real-time trading and online gaming.
 
   2. Long-running tasks involving heavy computations or multiple external service calls.
@@ -549,7 +519,7 @@ By the above example, we can understand the problem with making assumptions with
 
 ### Thinking About Application Scalability
 
-1. Before selecting a solution to a problem, understand the problem thoroughly, measure the bottlenecks with monitoring and observability tools, identify their root causes, and evaluate the pros, cons, and trade-offs of each solution. Consider different scenarios to avoid premature optimization snd solving wrong or non-existent problem.
+1. Before selecting a solution to a problem, understand the problem thoroughly, measure the bottlenecks with monitoring and observability tools, identify their root causes, and evaluate the pros, cons, and trade-offs of each solution. Consider different scenarios to avoid premature optimization and solving wrong or non-existent problem.
 
 2. Prefer simple but performant and pre-cooked solution over complex, heavy configuration and implementation time-taking solution. Every code, component, module, library and framework add create its own point of failure.
 
