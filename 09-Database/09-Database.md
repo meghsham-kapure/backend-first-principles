@@ -1,472 +1,684 @@
-# Databases
+# Databases for Backend Engineers
 
-- In backend system the most commonly and frequently done operations are database operation.
-- Database helps to persist the data of application after failures, crashes or in general intentional restarts.
+## 1. Databases and why we need them
 
-## What are databases and why do we need them?
+A database persists application data across failures, crashes and intentional restarts, and in backend systems database operations are among the most frequent work you do.
 
-- At its core a database can be any kind of structure which can be program, system, technology or even a file that gives to ability to perform CRUD on data and store it data over period of time or sessions. It persist the data even after system that created it or performing CRUD on its data has stopped or restarted.
-- Examples of database
-  1. Notes stored on a notebook or text file
-  2. Contact list in a phone
-  3. List / Array of items in program
-  4. Key-Value entries stored in local storage of browser
-- In context of backend engineering, database is a persistent storage of data that allow to perform CRUD.
+### What a database is
 
-## Memories
+- At its core, a database is any structure (program, system, technology or even a file) that lets you perform CRUD (create, read, update, delete) on data and keeps that data across sessions.
+- Persistence means data survives after the program that created it has stopped. A to-do app that reopens with your tasks exactly as you left them is relying on persistence; without it, you would start from nothing every time.
+- Everyday examples of a database:
+  1. Notes in a notebook or text file
+  2. The contact list on a phone
+  3. A list or array of items inside a program
+  4. Key-value entries in a browser's local storage (also session storage and cookies)
+- In backend engineering, "database" means a persistent, disk-based store that supports CRUD.
 
-- Storage of data in primary and secondary memory is done for different use-cases and comes with its own pros and cons
-- Primary Memory (RAM) of a system and is very fast to operate on data, it persist data until its restarted. It is expensive and has lesser memory space and Data on it is frequently used by applications and operating systems. Caching System like Redis uses this.
-- Secondary Memory is storage which is disk based device like HDD, SSD of a system and is very slow to operate and have larger memory space which can persist data over restarts and is persisted over period of time. It relatively less expensive. Database System like PostgresDB or MongoDB uses this.
+### Primary vs secondary memory
 
-## DBMS
+Where data is stored decides speed, size and cost.
 
-- DBMS are softwares help to store the data and operate on it very efficiently. They also provide the scalable and secure environment for database operations.
-- Disadvantages of text or file based data storage
-  - Parsing : complete data has to be loaded in main memory and converted to language native format before operating on it
-  - Slower: to parse and operate it takes time
-  - Untrusted: data on file can have fluid structure which can changed at any time, no rules or standard to govern it.
-  - Un-reliable: any one can modify it as no auth. If modified in improper method, data can be corrupted.s
-  - Non-concurrent: if update are concurrent or parallel, give no consistency whose update will be there.
-- DBMS provides ACID properties on data that removes all of these disadvantages.
+|             | Primary memory (RAM)                                | Secondary memory (HDD / SSD)          |
+| ----------- | --------------------------------------------------- | ------------------------------------- |
+| Speed       | Very fast                                           | Slow by comparison                    |
+| Capacity    | Small (typically 8 to 128 GB on a consumer machine) | Large (typically 512 GB to 2 TB)      |
+| Cost        | Expensive                                           | Relatively cheap                      |
+| Persistence | Lost on restart                                     | Survives restarts                     |
+| Used by     | Caches such as Redis, in-memory caches              | Databases such as PostgreSQL, MongoDB |
 
-### Types of database
+- Databases accept slower access in exchange for far more space at lower cost, so traditional relational and non-relational databases are disk based.
+- Caching technologies keep hot data in RAM because reads and writes there are very fast.
 
-1. Relational
-   - organizes data in table of rows and columns and relationship among different tables is achieved through foreign keys
-   - data is structured and have pre-defined schema which automatically maintains ACID properties
-   - uses SQL to create schema and operated the data in those schemas
-   - not flexible but robust
-   - example : postgres, mySql, sqlite
+## 2. DBMS (Database Management System)
 
-2. Non-relational
-   - organize data in collection of entries of key-value pairs
-   - data is unstructured and has no schema. each collection can follow different structure
-   - flexible but error-prone
-   - to maintain ACID properties rule has to set by developer at application level
-   - example : mongoDB
+A DBMS is software whose job is to store data and serve CRUD operations on it efficiently, securely and at scale.
 
-#### When to use to what?
+### Responsibilities
 
-- Used in system in which have pre-defined and fixed database structure can use Relational database like Customer Relation System
-- Used in system in which do not have pre-defined and fixed database structure and dealing with multiple formats of data which can change overtime Content Management System
-- For most of the cases POSTGRES is one that fits in with all requirements
-  - open-source and large community
-  - uses sql.
-  - supports everything that you need or will need in future and is customization
-  - support JSON to store data which give you advantage of storing any type of dynamic data.
-  - very good indexing and query mechanisms
-  - support migration.
+| Responsibility    | Meaning                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data organization | Lay data out so reads, updates and inserts stay efficient                                                                                                |
+| Access            | Provide create, read, update and delete operations                                                                                                       |
+| Integrity         | Keep data accurate, valid and consistent. Example: a payment `amount` column of a numeric type rejects a string like `"something"` at the database level |
+| Security          | Block unauthorized access using users and roles                                                                                                          |
 
-## SQL Basics
+A DBMS also handles scaling and load balancing, but storing data and providing CRUD are its two core duties.
 
-### Data Types
+### Why not plain text files?
 
-#### 1. Numeric Types
+Early systems stored data in text files. The problems below are why DBMSs were created.
 
-- `SERIAL` and `BIGSERIAL`: Auto-incrementing integer types, mainly used for a table's primary key. `SERIAL` is a 4-byte integer, and `BIGSERIAL` is an 8-byte integer for tables that may hold a very large number of rows.
-  - Usage: Auto-generated IDs such as user ID or order ID.
-  - Example values: `1`, `2`, `3`, ... (generated automatically, you don't insert them).
+- Parsing: every lookup needs application code that reads the file, splits lines and compares fields. This is slow (more so in JavaScript, Python or Ruby than in Rust) and easy to get wrong, and a mistake can corrupt data.
+- No structure: a text file accepts anything, so you cannot enforce rules such as "this field is numeric". Data fluidity means no consistency guarantee.
+- Unreliable and unsecured: anyone can edit the file, and an improper edit can corrupt it.
+- No concurrency control: two writers at once give an unpredictable result.
 
-- `SMALLINT`, `INTEGER`, `BIGINT`: Whole-number types that differ in size and range.
-  - `SMALLINT` (2 bytes): `-32768` to `32767`. Usage: age, small counters. Example values: `25`, `1200`.
-  - `INTEGER` (4 bytes): `-2147483648` to `2147483647`. Usage: quantity, general counts. Example values: `50000`, `-300`.
-  - `BIGINT` (8 bytes): about ±9.2 quintillion. Usage: large counts, view counts, timestamps in milliseconds. Example values: `9876543210`, `1729300000000`.
+Concurrency example. An `amount` field holds 40. Two users read it at the same time. One adds 20 and saves 60; the other subtracts 20 and saves 20. Whoever saves last wins, and which one that is depends on CPU scheduling, so the final value could be 60 or 20 (the correct result would be 40). A DBMS has concurrency mechanisms to produce a consistent result.
 
-- `DECIMAL` and `NUMERIC`: Exact numbers with decimal places. In PostgreSQL they are identical (`DECIMAL` is an alias of `NUMERIC`), They store values exactly, with no rounding errors, but are slower than floating-point types.
-  - Usage: money, prices, and anything where exact precision matters.
-  - Example values: `99.99`, `1500.50`, `0.07`.
+A DBMS provides ACID properties (atomicity, consistency, isolation, durability) on data, which removes these disadvantages.
 
-- `REAL` and `DOUBLE PRECISION`: Floating-point types that store approximate values, so small rounding errors can occur. `REAL` is 4 bytes with about 6 digits of precision, and `DOUBLE PRECISION` is 8 bytes with about 15 digits of precision, making it more accurate.
-  - Usage: `REAL` for measurements where exactness is not critical, such as temperature or sensor readings. `DOUBLE PRECISION` for scientific calculations, coordinates, and statistics.
-  - Example values: `REAL`: `36.6`, `3.14`, `0.0025`. `DOUBLE PRECISION`: `3.141592653589793`, `12.9715987`, `77.5945627`.
+## 3. Types of databases and why PostgreSQL
 
-#### 2. Textual Types
+Relational databases trade flexibility for robustness; non-relational databases do the opposite, and PostgreSQL covers most needs of both.
 
-- `CHAR(n)`: A fixed-length string type. If the value is shorter than `n`, it is padded with spaces to reach length `n`.
-  - Usage: Values that always have the same length, such as country codes or state codes.
-  - Example values: `'IN'`, `'US'`, `'MH'`.
+|                  | Relational                                                     | Non-relational                                              |
+| ---------------- | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| Structure        | Tables of rows and columns; relationships through foreign keys | Collections of entries (documents) of key-value pairs       |
+| Schema           | Predefined and strict; columns and types are decided up front  | None enforced; each document can have a different shape     |
+| Language         | SQL                                                            | Database-specific query APIs                                |
+| Integrity (ACID) | Maintained by the database through the schema                  | Rules must be set by the developer at the application level |
+| Character        | Not flexible but robust                                        | Flexible but error-prone                                    |
+| Examples         | PostgreSQL, MySQL, SQLite, SQL Server                          | MongoDB                                                     |
 
-- `VARCHAR(n)`: A variable-length string type with a maximum limit of `n` characters. It stores only the characters given, with no padding.
-  - Usage: Short text with a known maximum length, such as names, emails, or usernames.
-  - Example values: `'Rahul'`, `'rahul@example.com'`, `'rahul_dev'`.
+Terminology mapping (MongoDB vs relational): a table is called a *collection*, and a row is called a *document*.
 
-- `TEXT`: A variable-length string type with no length limit.
-  - Usage: Long text such as descriptions, comments, or blog content.
-  - Example values: `'This is a long product description...'`, `'Great article, thanks for sharing!'`.
+### When to use which
 
-> Prefer `TEXT` over `VARCHAR(n)` as there is no performance difference in PostgreSQL, and `TEXT` avoids managing a length limit. Use `VARCHAR(n)` only when the database must enforce a maximum length.
+- Fixed, predefined structure: use a relational database. Example: a CRM stores contacts and sales opportunities, needs accurate and consistent data, and benefits from complex queries over relationships between customers.
+- Changing structure and many formats: a non-relational database fits. Example: a CMS stores articles that may contain images, code blocks or YouTube embeds, so the shape is not known in advance. It is also useful for fast prototyping without maintaining a schema.
+- Trade-off of non-relational: integrity is not enforced by the database, so validation moves into application code, which adds complexity and is easier to break because application code changes often.
 
-#### 3. Date and Time Types
+### Why PostgreSQL for most projects
 
-- `DATE`: Stores only the date (year, month, day), with no time part.
-  - Usage: Values where only the day matters, such as birth date or joining date.
-  - Example values: `'2026-10-19'`, `'1999-05-21'`.
+1. Open source and free, so companies can host and deploy it on their own servers.
+2. Sticks to the SQL standard, so queries behave the same as in MySQL or SQL Server and migrating to another database later takes only minor changes.
+3. Extensible: the documentation runs to roughly 1,400 pages and covers nearly every use case a typical SaaS meets, plus an extension system for customization.
+4. Reliable and scalable.
+5. Strong JSON support (a `JSON` / `JSONB` data type with good indexing and querying), so dynamic data does not require switching to a non-relational database.
+6. Good indexing and query mechanisms, and support for migrations through external tools.
 
-- `TIME`: Stores only the time of day, with no date. It can optionally include a time zone (`TIME WITH TIME ZONE`).
-  - Usage: Values that repeat daily, such as shop opening time or class start time.
-  - Example values: `'09:30:00'`, `'18:45:30'`.
+Performance edges claimed for MySQL only matter once you serve millions of users and are tuning one specific bottleneck, so PostgreSQL is a safe first choice.
 
-- `TIMESTAMP`: Stores both date and time, without time zone information.
-  - Usage: Event times where the time zone is not important or is handled by the application.
-  - Example values: `'2026-10-19 14:30:00'`, `'2026-01-01 00:00:00'`.
+## 4. PostgreSQL data types
 
-- `TIMESTAMPTZ` (`TIMESTAMP WITH TIME ZONE`): Stores both date and time with time zone awareness. PostgreSQL converts the value to UTC for storage and back to the session time zone when read.
-  - Usage: Created-at and updated-at columns, logs, and any app used across multiple time zones.
-  - Example values: `'2026-10-19 14:30:00+05:30'`, `'2026-10-19 09:00:00+00'`.
+Pick the type by what the value means: exact money uses `NUMERIC`, free text uses `TEXT`, and timestamps that cross time zones use `TIMESTAMPTZ`.
 
-- `INTERVAL`: Stores a span of time rather than a point in time.
-  - Usage: Durations such as subscription length, time between two events, or expiry periods.
-  - Example values: `'1 day'`, `'3 months'`, `'2 hours 30 minutes'`.
+### Numeric
 
-#### 4. Other Data Types
+| Type                  | Size / range                          | Use for                                                                                | Example values     |
+| --------------------- | ------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| `SERIAL`              | 4-byte auto-incrementing integer      | Auto-generated IDs; you omit it on insert                                              | `1`, `2`, `3`      |
+| `BIGSERIAL`           | 8-byte auto-incrementing integer      | IDs for tables that may hold a very large number of rows (common choice in production) | `1`, `2`, `3`      |
+| `SMALLINT`            | 2 bytes, -32768 to 32767              | Age, small counters                                                                    | `25`, `1200`       |
+| `INTEGER`             | 4 bytes, about ±2.1 billion           | Quantities, general counts                                                             | `50000`, `-300`    |
+| `BIGINT`              | 8 bytes, about ±9.2 quintillion       | View counts, millisecond timestamps                                                    | `9876543210`       |
+| `DECIMAL` / `NUMERIC` | Exact; identical in PostgreSQL        | Money, prices, anything needing exact precision                                        | `99.99`, `1500.50` |
+| `REAL`                | 4 bytes, about 6 digits, approximate  | Measurements such as temperature                                                       | `36.6`, `0.0025`   |
+| `DOUBLE PRECISION`    | 8 bytes, about 15 digits, approximate | Scientific values, coordinates                                                         | `12.9715987`       |
 
-- `BOOLEAN`, `BOOL`: Stores a boolean value (`TRUE` or `FALSE`).
-  - Usage: Flags, switches, and other binary values.
-  - Example values: `TRUE`, `FALSE`.
+- `NUMERIC(10, 2)`: precision 10 means at most 10 digits in total; scale 2 means exactly 2 digits after the decimal point. So `12345678.90` fits and `123456789.00` does not.
+- Exact vs floating point: use `NUMERIC` when small discrepancies cause real damage (prices). Use `REAL` or `DOUBLE PRECISION` when tiny errors do not matter (an area like 567.8987). Floating point is faster to store and compute, which is why scientific work prefers it.
 
-- `UUID`: Stores a universally unique identifier (UUID) value.
-  - Usage: Uniquely identifying values such as primary keys, unique identifiers, and foreign keys.
-  - UUIDs are generated using the `uuid-ossp` extension, which is included in PostgreSQL by default. The `uuid-ossp` extension provides a function called `uuid_generate_v4()` that generates a new UUID value.
-  - Example values: `'6e6a6c6f-6b6d-4a6e-866f-6c6d6e6f6a6c'`.
+### Text
 
-- `ENUM`: Stores a fixed set of values.
-  - PostgreSQL provides the `ENUM` data type, which is a data type that stores a fixed set of values.
-  - Usage: Data that has a limited number of possible values, such as the status of a product, the color of a car, or the type of a document.
-  - Example values: `'OPEN'`, `'CLOSED'`, `'IN_PROGRESS'`.
-  - The `ENUM` data type is useful when you have a fixed set of values that you want to restrict to.
+| Type         | Behavior                                                            | Guidance                                                                        |
+| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `CHAR(n)`    | Fixed length; shorter values are padded with spaces                 | Only when every value has the same length (country codes `'IN'`, weekday codes) |
+| `VARCHAR(n)` | Variable length up to `n`; no padding; longer values raise an error | Only when the database must enforce a maximum                                   |
+| `TEXT`       | Variable length, no declared limit                                  | Default choice for names, descriptions, comments                                |
 
-    > Note: The `ENUM` data type is not a true enum, meaning that it does not enforce uniqueness of its values.
+Prefer `TEXT` over `VARCHAR(255)`:
 
-- `JSON`: Stores a JSON (JavaScript Object Notation) value.
-  - PostgreSQL provides the `json` data type, which is a JSON value stored as a string.
-  - Usage: Data that is stored in JSON format, such as configuration settings, user preferences, or API responses.
-  - Example values: `'{"name": "John", "age": 30}'`, `'{"products": [{"name": "iPhone", "price": 999}, {"name": "MacBook", "price": 1999}]}'`.
+- PostgreSQL has no performance difference between them, and its documentation recommends `TEXT`.
+- `255` is a MySQL convention. In PostgreSQL it is a random number that misleads new readers into hunting for its meaning.
+- Raising a limit later needs a database migration touching live data, which is risky.
+- Enforce length in application code instead, so migrations stay simple. Backend engineers reach the database through drivers and application code, so this is natural.
 
-- `JSONB`: Stores a JSON (JavaScript Object Notation) value.
-  - PostgreSQL provides the `jsonb` data type, which is a JSON value stored as a binary string.
-  - Usage: Data that is stored in JSON format, such as configuration settings, user preferences, or API responses.
-  - Example values: `'{"name": "John", "age": 30}'`, `'{"products": [{"name": "iPhone", "price": 999}, {"name": "MacBook", "price": 1999}]}'`.
+### Date and time
 
--`XML`: Stores an XML (eXtensible Markup Language) value.
+| Type          | Stores                                                                           | Example                           |
+| ------------- | -------------------------------------------------------------------------------- | --------------------------------- |
+| `DATE`        | Date only                                                                        | `'2026-10-19'`                    |
+| `TIME`        | Time of day only (`TIME WITH TIME ZONE` also exists)                             | `'09:30:00'`                      |
+| `TIMESTAMP`   | Date and time, no time zone                                                      | `'2026-10-19 14:30:00'`           |
+| `TIMESTAMPTZ` | Date and time with zone awareness; stored in UTC, shown in the session time zone | `'2026-10-19 14:30:00+05:30'`     |
+| `INTERVAL`    | A span of time                                                                   | `'1 day'`, `'2 hours 30 minutes'` |
 
-    - PostgreSQL provides the `xml` data type, which is an XML value stored as a string.
-    - Usage: Data that is stored in XML format, such as configuration settings, user preferences, or API responses.
-    - Example values: `'<name>John</name>'`, `'<products><product><name>iPhone</name><price>999</price></product><product><name>MacBook</name><price>1999</price></product></products>'`.
+Use `TIMESTAMPTZ` for `created_at` and `updated_at` columns.
 
-    > Note: XML data type is not supported in PostgreSQL.
+### Other types
 
-- `ARRAY`: Stores an array of values.
-  - PostgreSQL provides the `ARRAY` data type, which is an ordered collection of values.
-  - Usage: Data that is stored as an array, such as a list of tags, a list of addresses, or a list of products.
-  - Example values: `'{"name": "John", "age": 30}'`, `'{"products": [{"name": "iPhone", "price": 999}, {"name": "MacBook", "price": 1999}]}'`.
+| Type               | Notes                                                                                                                                                                     | Example                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `BOOLEAN` / `BOOL` | `TRUE` or `FALSE`                                                                                                                                                         | `TRUE`                                   |
+| `UUID`             | Native type, popular for primary keys. Generate with the built-in `gen_random_uuid()` (the `uuid-ossp` extension is optional and must be enabled with `CREATE EXTENSION`) | `'6e6a6c6f-6b6d-4a6e-866f-6c6d6e6f6a6c'` |
+| `ENUM`             | A custom type with a fixed set of allowed values, created with `CREATE TYPE`                                                                                              | `'OPEN'`, `'CLOSED'`, `'IN_PROGRESS'`    |
+| `JSON`             | Stored as plain text; keeps the input exactly                                                                                                                             | `'{"name": "John", "age": 30}'`          |
+| `JSONB`            | Converted to PostgreSQL's internal binary format; faster to query and index. Usually the right choice; PostgreSQL-specific, not SQL standard                              | `'{"name": "John", "age": 30}'`          |
+| `ARRAY`            | Ordered values of one type (all elements must share a type)                                                                                                               | `'{1,2,3}'` or `ARRAY['a','b']`          |
+| `XML`              | PostgreSQL has a native `xml` type                                                                                                                                        | `'<name>John</name>'`                    |
+| `POINT`            | A point in 2D space                                                                                                                                                       | `'(1, 2)'`                               |
+| `MACADDR`          | A MAC address                                                                                                                                                             | `'00:11:22:33:44:55'`                    |
+| `INET`             | An IPv4 or IPv6 address                                                                                                                                                   | `'192.168.1.1'`                          |
 
-    > Note: Arrays in PostgreSQL are homogeneous, meaning that all elements in an array must be of the same data type.
+Network, geometric and XML types are rarely used in typical backends; see the official documentation if you need them.
 
-- `POINT`: Stores a point in a two-dimensional coordinate system.
-  - PostgreSQL provides the `POINT` data type, which is a data type that stores a point in a two-dimensional coordinate system.
-  - Usage: Data that represents a location, such as the coordinates of a store, the location of a user, or the position of a product.
-  - Example values: `'(1, 2)'`, `'(3, 4)'`.
-  - The `POINT` data type is useful when you need to store a point in a two-dimensional coordinate system.
+## 5. Schema design fundamentals
 
-- `MACADDR`: Stores a MAC address.
-  - PostgreSQL provides the `MACADDR` data type, which is a data type that stores a MAC address.
-  - Usage: Data that represents a MAC address, such as the MAC address of a network interface or the MAC address of a device.
-  - Example values: `'00-11-22-33-44-55'`.
-  - The `MACADDR` data type is useful when you need to store a MAC address.
+A good schema pushes validity checks into the database: strict types, enums, constraints and defaults, with consistent names.
 
-- `INET`: Stores an IPv4 or IPv6 address.
-  - PostgreSQL provides the `INET` data type, which is a data type that stores an IPv4 or IPv6 address.
-  - Usage: Data that represents an IP address, such as the IP address of a server or the IP address of a client.
-  - Example values: `'192.168.1.1'`, `'2001:db8:85a3:8d3:1319:8a2e:370:7348'`.
-  - The `INET` data type is useful when you need to store an IP address.
+### Naming conventions
 
-- `POINT`: Stores a point in a two-dimensional coordinate system.
-  - PostgreSQL provides the `POINT` data type, which is a data type that stores a point in a two-dimensional coordinate system.
-  - Usage: Data that represents a location, such as the coordinates of a store, the location of a user, or the position of a product.
-  - Example values: `'(1, 2)'`, `'(3, 4)'`.
-  - The `POINT` data type is useful when you need to store a point in a two-dimensional coordinate system.
-    4 or IPv6 address.
+- Table names are plural and `snake_case`: `users`, `posts`, `comments`, `user_profiles`. (Some teams prefer singular; the industry norm is plural. Follow your team.)
+- Column names are descriptive and `snake_case`: `first_name`, `password_hash`, `created_at`.
+- PostgreSQL folds unquoted identifiers to lowercase, so `FullName` and `fullname` are the same column. Keeping everything lowercase `snake_case` avoids double quotes everywhere in application code.
 
-## Designing a Database Schema
+### Enums as column types
 
-### Naming Convention
-
-- Table names should be plural and `snake_case`, such as `users`, `posts`, `comments`, and `personal_information`.
-- Column names should be descriptive and `snake_case`, such as `first_name`, `last_name`, `email`, and `password`.
-- PostgreSQL folds unquoted identifiers to lowercase, so `First_Name` and `first_name` refer to the same column unless they are wrapped in double quotes.
-
-### Using Enums as Column Types
-
-- Enums are a data type that represents a set of predefined values and prevents unknown values from being inserted into a column.
-- Internally, each enum value is stored as a compact fixed-size value instead of the full string.
+An enum is a custom type with a predefined set of allowed values. Any other value is rejected by the database.
 
 ```sql
-  CREATE TYPE enum_name AS ENUM ('value1', 'value2', 'value3');
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
 ```
 
-### Using Primary Keys and Foreign Keys
+Two benefits:
 
-- Primary keys uniquely identify each row in a table, so every record must have a unique primary key value. To generate a primary key, use the `SERIAL` or `BIGSERIAL` data type, or use the `UUID` data type with the `gen_random_uuid()` function to generate IDs automatically.
-- Foreign keys establish relationships between tables. The primary key of one table is used as a foreign key in another table.
+1. Integrity: the database validates the value, so an invalid string causes a database-level error even if application validation misses it.
+2. Documentation: anyone reading the migration sees every allowed value at a glance. With a plain `TEXT` column they would have to search all application code.
 
-### Using Timestamps
+Give an enum column a sensible default, such as `DEFAULT 'active'`. Internally each value is stored compactly instead of as the full string.
 
-- PostgreSQL provides the `TIMESTAMP` data type. With every record, keep track of the time of creation (`created_at`) and the time of the last update (`updated_at`).
+### Primary keys
 
-### Using Constraints
-
-- Every relational database provides constraints to ensure data integrity. They check whether the data being inserted is valid.
-- PostgreSQL provides the following constraints:
-  - `NOT NULL`: Ensures that a column cannot contain a `NULL` value.
-  - `UNIQUE`: Ensures that the values in a column are unique.
-  - `CHECK`: Ensures that the values in a column satisfy a specified condition.
-  - `PRIMARY KEY`: Ensures that the values in a column are unique and not `NULL`, so each row can be identified.
-  - `FOREIGN KEY`: Ensures that the values in a column exist in the referenced column of another table. It is defined using the `REFERENCES` keyword.
-
-### Setting Default Values
-
-- A default value is used when no value is provided for a column during an insert.
-- Set it with the `DEFAULT` keyword, such as `created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`.
-- The default can be a constant value or an expression.
-
-### Hashing Credentials
-
-- Data like passwords, PINs, or any other secret or sensitive data should be hashed before it is stored in the database.
-- PostgreSQL provides the `crypt()` function, from the `pgcrypto` extension, to hash passwords. It takes a plaintext password and a salt as input and returns a hashed password.
-- `gen_salt('bf')` generates a bcrypt salt.
+- A primary key uniquely identifies each row. It implies `NOT NULL` and `UNIQUE`, and PostgreSQL indexes it automatically.
+- Generate it with `SERIAL` / `BIGSERIAL`, or use `UUID` with a default of `gen_random_uuid()`.
+- By convention the column is named `id`.
 
 ```sql
-  CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
-  CREATE TABLE users (
-    id SERIAL PRIMARY KEY,
-    username TEXT NOT NULL,
-    password TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-  );
-
-  INSERT INTO users (username, password)
-  VALUES ('john', crypt('john', gen_salt('bf')));
+id UUID PRIMARY KEY DEFAULT gen_random_uuid()
 ```
 
-### Relationships in Tables
+### Foreign keys
 
-- A relationship links rows of one table to rows of another using a foreign key that references a primary key.
-- There are three types of relationships:
+A foreign key is a column that references another table's primary key, written with `REFERENCES`. It rejects values that do not exist in the referenced table. See section 6 for relationships.
 
-#### One-to-One
+### Constraints
 
-- One row in table A is related to at most one row in table B.
-- Achieved by adding a foreign key in table B with a `UNIQUE` constraint, so a parent row can be referenced only once.
+Constraints protect a field from invalid data. Every violation is a database-level error.
+
+| Constraint    | Effect                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `NOT NULL`    | The column cannot be `NULL`                                                                 |
+| `UNIQUE`      | No two rows share a value (example: `email`)                                                |
+| `CHECK`       | A custom condition must hold (example: `priority INTEGER CHECK (priority BETWEEN 1 AND 5)`) |
+| `PRIMARY KEY` | Unique and not null; identifies the row                                                     |
+| `FOREIGN KEY` | Value must exist in the referenced column of another table                                  |
+
+- Columns are nullable by default. Add `NOT NULL` to most of them (over 70% of columns in a typical table). Automated scripts can have bugs, and without the constraint they quietly fill the table with nulls. Leave a column nullable only when absence is meaningful (a project description, a user's bio).
+
+### Default values
+
+A default applies when an insert omits the column. It can be a constant or an expression.
 
 ```sql
-  CREATE TABLE profiles (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    bio TEXT
-  );
+created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+status project_status NOT NULL DEFAULT 'active',
+priority INTEGER NOT NULL DEFAULT 1
 ```
 
-#### One-to-Many
+### Timestamps
 
-- One row in table A is related to many rows in table B, but each row in table B belongs to only one row in table A.
-- Achieved by adding a foreign key in the "many" side table that references the primary key of thAchieved
-  Achievede "one" side table.
+Keep `created_at` (when the row first appeared) and `updated_at` (last change) on every table. Use `TIMESTAMPTZ`. `updated_at` also enables sorts like "recently changed first". Section 12 shows how to maintain it automatically.
+
+### Hashing credentials
+
+Never store passwords, PINs or other secrets in plain text. The lecture stores a `password_hash` column and hashes in backend code. PostgreSQL can also hash with the `pgcrypto` extension:
 
 ```sql
-  CREATE TABLE posts (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL
-  );
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+INSERT INTO users (username, password)
+VALUES ('john', crypt('john', gen_salt('bf')));
 ```
 
-#### Many-to-Many
+`crypt()` takes the plain value and a salt, and `gen_salt('bf')` generates a bcrypt salt.
 
-- Many rows in table A are related to many rows in table B.
-- Achieved by creating a junction (join) table that holds a foreign key to each table, with a composite primary key to prevent duplicate pairs.
+## 6. Relationships and referential integrity
+
+Relationships link rows through a foreign key that references a primary key; the three shapes differ in where the key sits and what constrains it.
+
+| Relationship | Meaning                                                    | How to implement                                                         |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| One-to-one   | A row in A relates to at most one row in B                 | Foreign key in B that is `UNIQUE`, or the foreign key is B's primary key |
+| One-to-many  | A row in A relates to many rows in B; each B row has one A | Foreign key in the "many" table (B) referencing A's primary key          |
+| Many-to-many | Many A rows relate to many B rows                          | Junction table with a foreign key to each, and a composite primary key   |
+
+### One-to-one
+
+Split data into a second table when it will grow or change on a different schedule. Example: user profile details (avatar, bio, phone, later social links) live in `user_profiles`, so the core `users` table is not touched by every new profile field.
 
 ```sql
-  CREATE TABLE post_tags (
-    post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-    tag_id INT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
-    PRIMARY KEY (post_id, tag_id)
-  );
+-- Option A: separate id, unique foreign key
+CREATE TABLE profiles (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT
+);
+
+-- Option B (used in the lecture): the foreign key is also the primary key
+CREATE TABLE user_profiles (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT
+);
 ```
 
-> Achieved by creating a junction table (also called a linking, join, or bridge table) that holds a foreign key to each table, with a composite primary key to prevent duplicate pairs.
+Option B drops the extra `id`, because primary-key uniqueness already guarantees one profile per user.
 
-### Creating Relationships with Referential Integrity
+### One-to-many
 
-- Referential integrity ensures that a foreign key value always refers to an existing row in the referenced table.
-- It is enforced by defining a foreign key with `REFERENCES`.
-- Inserting a row with a foreign key value that doesn't exist in the referenced table is rejected.
-- Deleting a referenced row that still has dependent rows is rejected, unless a cascading action is defined.
+One project has many tasks; each task belongs to one project. The foreign key is a plain column (not unique) on the "many" side.
 
 ```sql
-  CREATE TABLE posts (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(id),
-    title TEXT NOT NULL
-  );
+CREATE TABLE posts (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL
+);
 ```
 
-### Setting Cascading Effect
+### Many-to-many
 
-- A cascading action defines what happens to the dependent rows when the referenced row is deleted or updated.
-- It is set with `ON DELETE` and `ON UPDATE` on the foreign key, such as `REFERENCES users(id) ON DELETE CASCADE`.
-- PostgreSQL supports the following actions:
-  - `CASCADE`: Automatically deletes or updates the dependent rows.
-  - `SET NULL`: Sets the foreign key column to `NULL`.
-  - `SET DEFAULT`: Sets the foreign key column to its default value.
-  - `RESTRICT`: Prevents the action if dependent rows exist.
-  - `NO ACTION`: The default. Rejects the action if dependent rows exist, but the check can be deferred to the end of the transaction.
-
-## Migration
-
-- A migration is a versioned change to a database, mostly to the schema (tables, columns, indexes, constraints) and sometimes to data.
-- Each change is a numbered SQL file with an "up-migration" that applies the change and a "down-migration" that rolls back the change made by the up-migration.
-- A migration tool (DBMate, Flyway, Liquibase, Alembic, Prisma Migrate) runs the pending up-migration files in order and records them, so each one runs only once.
-- To revert a change, run the down-migration, which brings the database back to its previous state.
-
-- SOP for migration:
-  1. Write the migration with a rollback.
-  2. Always back up production before applying a migration.
-  3. Test locally, then on staging, and then on production.
-  4. Verify, and roll back if it fails.
-
-- Migrations are used when implementing new features with schema changes, making performance fixes (indexes), adding new constraints, keeping all environments in sync, or moving to a new server or engine.
-
-- Good practices:
-  - Keep migration files small and simple.
-  - Use the same naming convention for all migrations.
-  - Use a consistent order for all migrations.
-  - Keep track of applied migrations in a table, and make sure the migration files are committed to the repository.
-
-> Use DBMate, a CLI tool, to manage migrations.
-
-## Seeding Data
-
-- Seeding data is used in testing to populate the database with initial sample data from a file or script.
-- With testing environments setup differently than production, seeding data is done through writing a SQL script or program that inserts data into the database.
-
-## Querying Data
-
-- PostgreSQL provides a powerful query language called SQL (Structured Query Language) that allows you to retrieve, filter, and manipulate data stored in a database.
-- with the `SELECT` statement, you can retrieve data from one or more tables.
-- Syntax:
-
-  ```sql
-    SELECT column1, column2       # The columns or expressions to return. `*` returns all columns.
-    join_type JOIN table_name     # The type of join to use, such as `INNER JOIN`, `LEFT JOIN`, or `RIGHT JOIN`.
-    FROM table_name               # The table to read from.
-    WHERE condition               # Filters rows before grouping.
-    GROUP BY column1              # Groups rows that share the same values, used with aggregate functions such as `COUNT`, `SUM`, and `AVG`.
-    HAVING condition              # Filters groups after grouping.
-    ORDER BY column1 ASC | DESC   # Sorts the result, ascending by default.
-    LIMIT count                   # Restrict the number of rows returned.
-    OFFSET start;                 # Skip rows, used for pagination.
-  ```
-
-- Only `SELECT` is required to run a query, and the other clauses are optional but must appear in the order shown.
-
-### Parameterized Queries
-
-- Parameterized queries are queries in which the SQL text and the values are sent separately. The query contains placeholders, and the values are supplied at execution time.
-- The values are always treated as data and never as part of the SQL, which prevents SQL injection.
-- To create a parameterized query in PostgreSQL, use numbered placeholders (`$1`, `$2`, and so on) for the values.
+A test: look at it from both sides. A user can be on many projects, and a project can have many users, so the link needs its own table (a junction, linking, join or bridge table). The pair of foreign keys forms a composite primary key, which prevents the same pair appearing twice and is never null.
 
 ```sql
-PREPARE get_user (TEXT) AS
-SELECT * FROM users WHERE username = $1;
+CREATE TABLE post_tags (
+  post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  tag_id INT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (post_id, tag_id)
+);
 ```
 
-- To call the query, pass the values separately from the query text. In SQL, this can be done with `PREPARE` and `EXECUTE`.
+Data that describes the link itself (for example a member's `role` in a project) belongs in the junction table.
+
+### Referential integrity
+
+- A foreign key value must always refer to an existing row. Inserting a nonexistent value is rejected, even if it is a validly formatted UUID.
+- Deleting a referenced row that still has dependents is rejected unless a cascading action is set.
+
+### `ON DELETE` actions
+
+| Action        | Effect when the referenced row is deleted                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `RESTRICT`    | Block the delete if dependent rows exist                                                                     |
+| `NO ACTION`   | Default. Rejects the delete if dependents exist, but the check can be deferred to the end of the transaction |
+| `CASCADE`     | Delete dependent rows too                                                                                    |
+| `SET NULL`    | Set the foreign key to `NULL` (errors if the column is `NOT NULL`)                                           |
+| `SET DEFAULT` | Set the foreign key to its default value                                                                     |
+
+The same options exist for `ON UPDATE`. Example choice: `projects.owner_id ... ON DELETE RESTRICT` means a user who owns projects cannot be deleted until those projects are handled.
+
+## 7. Case study: project management platform schema
+
+The lecture models five tables, three enums and four relationship patterns for a project management platform. The SQL below is reconstructed from the lecture's description.
+
+### Tables and relationships
+
+| Table             | Relationship                                | Key design choice                                                                                 |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `users`           | Parent of everything else                   | `email` is `UNIQUE`; stores `password_hash`, never the password                                   |
+| `user_profiles`   | One-to-one with `users`                     | `user_id` is both primary key and foreign key; avatar, bio, phone are nullable                    |
+| `projects`        | Many projects per owner (`users`)           | `owner_id ... ON DELETE RESTRICT`; `status` enum defaults to `active`                             |
+| `tasks`           | One-to-many from `projects`                 | `project_id ... ON DELETE CASCADE`; `assigned_to ... ON DELETE SET NULL`; `priority` check 1 to 5 |
+| `project_members` | Many-to-many between `users` and `projects` | Composite primary key `(project_id, user_id)`; `role` enum defaults to `member`                   |
+
+Every table has `created_at` and `updated_at` (`TIMESTAMPTZ`, default `now()`).
+
+### Up migration
 
 ```sql
-EXECUTE get_user('john');
+-- enums
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
+CREATE TYPE task_status    AS ENUM ('pending', 'in_progress', 'completed', 'cancelled');
+CREATE TYPE member_role    AS ENUM ('owner', 'admin', 'member');
+
+CREATE TABLE users (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         TEXT NOT NULL UNIQUE,
+  full_name     TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- one-to-one with users
+CREATE TABLE user_profiles (
+  user_id    UUID PRIMARY KEY REFERENCES users(id),
+  avatar_url TEXT,
+  bio        TEXT,
+  phone      TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE projects (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT NOT NULL,
+  description TEXT,
+  status      project_status NOT NULL DEFAULT 'active',
+  owner_id    UUID NOT NULL REFERENCES users ON DELETE RESTRICT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- one-to-many from projects
+CREATE TABLE tasks (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id  UUID NOT NULL REFERENCES projects ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT,
+  priority    INTEGER NOT NULL DEFAULT 1 CHECK (priority BETWEEN 1 AND 5),
+  status      task_status NOT NULL DEFAULT 'pending',
+  due_date    DATE,
+  assigned_to UUID REFERENCES users ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- many-to-many linking table
+CREATE TABLE project_members (
+  project_id UUID NOT NULL REFERENCES projects ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES users ON DELETE CASCADE,
+  role       member_role NOT NULL DEFAULT 'member',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, user_id)
+);
 ```
 
-- In application code, database drivers do this for you by accepting the query and an array of values as separate arguments.
+### Down migration
 
-### Filtering Data
-
-- The `WHERE` clause filters rows before grouping.
-- Syntax:
+Undo everything in reverse order: tables that reference others first, types last.
 
 ```sql
-SELECT column1, column2
-FROM table_name
-WHERE condition;
+DROP TABLE project_members;
+DROP TABLE tasks;
+DROP TABLE projects;
+DROP TABLE user_profiles;
+DROP TABLE users;
+DROP TYPE member_role;
+DROP TYPE task_status;
+DROP TYPE project_status;
 ```
 
-- Along with `SELECT` and `WHERE`, the `LIMIT`, `OFFSET`, and `ORDER BY` clauses are used to filter, sort, and paginate data.
-- Combining parameterized queries with filtering and pagination is a powerful way to retrieve data from a database. These queries can be reused by the application to fetch data without any risk of SQL injection.
+### Why these choices
 
-### Updating Data
+- `ON DELETE RESTRICT` on `owner_id`: a user cannot be deleted while they own projects. `CASCADE` would delete the projects too; `SET NULL` would fail because the column is `NOT NULL`.
+- `ON DELETE CASCADE` on `tasks.project_id`: deleting a project removes its tasks. `NOT NULL` also means no orphan task can exist.
+- `ON DELETE SET NULL` on `tasks.assigned_to`: deleting a user keeps their tasks and just unassigns them.
+- Composite key on `project_members`: user 1 in project 2 is one fact that cannot repeat. Role is stored here because it only exists when a user is part of a project.
+- Foreign key constraint: you cannot assign a task to a UUID that is not in `users`.
 
-- The `UPDATE` statement modifies existing rows in a table.
-- Syntax:
+## 8. Migrations
+
+A migration is a versioned, committed change to the database (mostly schema, sometimes data), so every change is tracked and reversible instead of typed into a GUI.
+
+### Why not run SQL from a GUI?
+
+In production you cannot just open a tool and execute queries: there is no record of what changed, who changed it or when, and no way to version or roll back the database state. Migrations give you both.
+
+### How they work
+
+- Each change is a numbered or timestamped SQL file in a folder such as `db/migrations/`, committed to Git alongside the code.
+- A file has an up section that applies the change (create table, create type, create index) and a down section that reverts exactly that change. Some modern approaches skip down migrations, but they are the standard way and enable rollback.
+- A migration tool (DBMate, Flyway, Liquibase, Alembic, Prisma Migrate, golang-migrate) runs pending files in order and records the current version in a table, so each runs only once. DBMate keeps this in `schema_migrations`.
+- Files are ordered by their names. Timestamps keep one consistent sequence.
+- To revert, run the down migration to return to the previous state.
+
+### DBMate workflow
+
+1. Put the connection string in `.env`: `DATABASE_URL=postgres://...`
+2. Create a migration: `dbmate new create_users_table`. It creates `db/migrations/<timestamp>_create_users_table.sql`.
+3. Fill in the file:
 
 ```sql
-UPDATE table_name
-SET column1 = value1, column2 = value2
-WHERE condition;
+-- migrate:up
+CREATE TABLE users ( ... );
+
+-- migrate:down
+DROP TABLE users;
 ```
 
-- Without a `WHERE` clause, all rows in the table are updated.
-- `RETURNING` can be added to get the updated rows back in the same statement.
+1. Apply: `dbmate up`. Roll back the latest migration: `dbmate rollback`.
+2. Inspect the result in a GUI client (the lecture uses TablePlus). The `schema_migrations` table shows the current version.
+
+If the tool re-ran old files, PostgreSQL would error with "table already exists". Tracking the version is what lets it start from where it left off.
+
+### When to write a migration
+
+New features with schema changes, performance fixes such as indexes, new constraints, keeping all environments in sync, and moving to a new server or engine.
+
+### Standard procedure
+
+1. Write the migration with a rollback.
+2. Back up production before applying.
+3. Test locally, then staging, then production.
+4. Verify; roll back if it fails.
+
+### Good practices
+
+- Keep files small and simple, with one naming convention and a consistent order.
+- Commit migration files to the repository.
+- Use separate migrations for different concerns (schema, seed data, indexes and triggers).
+
+## 9. Seeding data
+
+Seeding fills a development or test database with sample data so you can test APIs before real users exist; keep it in its own migration file.
+
+- Production data arrives through normal user flows (sign-up forms, project forms). In development you need test data instead.
+- Seed with a SQL script or program that inserts rows. Best practice is a separate migration, for example `dbmate new seed_data`, which sorts after the schema migration because its timestamp is later. Run it with `dbmate up`.
+- Never seed test data into production.
+
+### Technique: chained CTEs
+
+A common table expression (CTE) names an intermediate result so a multi-step insert reads cleanly. Each step inserts rows and returns what the next step needs:
 
 ```sql
-UPDATE users
-SET email = $1
-WHERE id = $2
+WITH inserted_users AS (
+  INSERT INTO users (email, full_name, password_hash)
+  VALUES
+    ('alice@example.com', 'Alice Brown', 'hash1'),
+    ('john@example.com',  'John Doe',    'hash2')
+  RETURNING id, email
+),
+inserted_profiles AS (
+  INSERT INTO user_profiles (user_id, avatar_url, bio, phone)
+  SELECT
+    id,
+    'https://example.com/avatar.png',
+    CASE email
+      WHEN 'alice@example.com' THEN 'Designer who loves charts'
+      WHEN 'john@example.com'  THEN 'Backend engineer'
+      ELSE 'Team member'
+    END,
+    '+1-555-0100'
+  FROM inserted_users
+  RETURNING user_id
+)
+INSERT INTO projects (name, description, owner_id)
+SELECT 'Website redesign', 'Seeded project', id
+FROM inserted_users
+WHERE email = 'alice@example.com';
+```
+
+- `RETURNING id, email` hands the generated IDs to the next step, so you never hard-code UUIDs.
+- `INSERT ... SELECT ... FROM inserted_users` builds profile rows from the users just created.
+- `CASE` varies the sample data per row.
+
+Projects, tasks and project members are seeded the same way. Afterwards, open the tables in your GUI client to confirm rows exist.
+
+## 10. Querying data
+
+`SELECT` retrieves rows; clauses are optional except `SELECT` itself, but must appear in a fixed order.
+
+### SELECT syntax
+
+```sql
+SELECT column1, column2        -- columns or expressions; * means all
+FROM table_name alias          -- the table to read (an alias is a short name)
+LEFT JOIN other_table o        -- INNER JOIN, LEFT JOIN, RIGHT JOIN
+  ON alias.id = o.alias_id     -- join condition
+WHERE condition                -- filters rows before grouping
+GROUP BY column1               -- groups rows; used with COUNT, SUM, AVG
+HAVING condition               -- filters groups after grouping
+ORDER BY column1 ASC | DESC    -- ascending by default
+LIMIT count                    -- max rows returned
+OFFSET start;                  -- rows to skip (pagination)
+```
+
+Write the `FROM` and `JOIN` part first when composing, so you know where the data comes from before choosing what to select.
+
+### Joins
+
+- `INNER JOIN` returns a row only when both tables match. If a user has no profile row, that user disappears from the result.
+- `LEFT JOIN` keeps every row of the left table even without a match. Use it when the related row is optional (a user who never edited their profile).
+- Embedding a related row as JSON in one query saves the client a second API call:
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+ORDER BY u.created_at DESC;
+```
+
+`to_jsonb(up.*)` is a PostgreSQL function that turns the joined profile row into a JSON object named `profile`.
+
+### Result order is not guaranteed
+
+Without `ORDER BY`, rows come back in no defined order. Always sort list endpoints, usually by `created_at DESC` so the newest items come first.
+
+### Parameterized queries
+
+A parameterized query sends the SQL text and the values separately. The text holds numbered placeholders (`$1`, `$2`), and values are supplied at execution time.
+
+- Values are always treated as data, never as SQL, so input like `'; DELETE FROM users; --` is just a harmless string. This prevents SQL injection.
+- The unsafe alternative is building the query by concatenating strings. Never do that with user input.
+- In SQL itself:
+
+```sql
+PREPARE get_user (UUID) AS
+SELECT * FROM users WHERE id = $1;
+
+EXECUTE get_user('6e6a6c6f-6b6d-4a6e-866f-6c6d6e6f6a6c');
+```
+
+- In application code, database drivers and ORMs accept the query text and an array of values as separate arguments, so you rarely write `PREPARE` yourself. GUI clients such as TablePlus also prompt for parameter values.
+- Parameters only replace values. Column names and sort directions cannot be parameters, so allow them from a whitelist (section 11).
+
+## 11. Mapping APIs to SQL
+
+Each REST endpoint becomes one parameterized query, and the backend's job is to read the request, build the query, pass values as parameters and return rows.
+
+| Endpoint                | Query                                                                |
+| ----------------------- | -------------------------------------------------------------------- |
+| `GET /v1/users`         | `SELECT` with `LEFT JOIN` profile, optional filter, sort, pagination |
+| `GET /v1/users/:userId` | Same select plus `WHERE u.id = $1`                                   |
+| `POST /v1/users`        | `INSERT ... RETURNING *`                                             |
+| `PATCH` profile         | `UPDATE user_profiles SET ... WHERE user_id = $n RETURNING *`        |
+| `DELETE`                | `DELETE ... WHERE ... RETURNING *`                                   |
+
+### Get all users
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+ORDER BY u.created_at DESC;
+```
+
+### Get one user
+
+The user ID arrives as a dynamic URL parameter and goes into the query as a parameter, never concatenated.
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+WHERE u.id = $1;
+```
+
+### Dynamic filter, sort and pagination
+
+List endpoints (users, projects, tasks) usually support filtering, sorting and pagination together. The backend reads the query parameters, applies defaults for missing ones, and builds the SQL at runtime.
+
+| Query parameter | If missing   | Notes                                                      |
+| --------------- | ------------ | ---------------------------------------------------------- |
+| `page`          | 1            | The user sees pages from 1                                 |
+| `limit`         | 10 (or 20)   | Page size                                                  |
+| `letter`        | No filter    | Add the `WHERE` clause only if sent                        |
+| `sort_by`       | `created_at` | Allow only a whitelist: `full_name`, `email`, `created_at` |
+| `sort_order`    | `DESC`       | `ASC` or `DESC` only                                       |
+
+The finished query for filter by first letter, sort and page 1:
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+WHERE u.full_name ILIKE $1 || '%'    -- $1 = 'j'; ILIKE ignores case
+ORDER BY u.email ASC                 -- whitelisted column and direction
+LIMIT $2 OFFSET $3;                  -- $2 = limit, $3 = (page - 1) * limit
+```
+
+- `ILIKE 'j%'` matches names starting with J, in any case.
+- Page to offset: the user sees page 1, but the database offset starts at 0, so `OFFSET = (page - 1) * limit`. Page 2 with limit 1 is offset 1.
+- Sort fields are not values. In the lecture, TablePlus substitutes parameter text, so the column and direction were passed as parameters (with the table alias, `u.email`) and it worked. With a real driver, placeholders replace values only. Choose the column and direction from a whitelist in code, put them into the SQL text, and keep every user-supplied value as a parameter.
+- Always paginate list endpoints unless the UI has a specific reason not to.
+
+### Create a user
+
+```sql
+INSERT INTO users (email, full_name, password_hash)
+VALUES ($1, $2, $3)
 RETURNING *;
 ```
 
-### Deleting Data
+`RETURNING *` sends back the created row, including database-generated values like `id` and `created_at`, so the response needs no second query.
 
-- The `DELETE` statement removes rows from a table.
-- Syntax:
+### Partial update (PATCH)
 
-```sql
-DELETE FROM table_name
-WHERE condition;
-```
-
-- Without a `WHERE` clause, all rows in the table are deleted.
-- `RETURNING` can be added to get the deleted rows back in the same statement.
-- Deleting a row that is referenced by a foreign key is controlled by the cascading action (`ON DELETE`) defined on that key.
-
-### Triggers
-
-- A trigger is a function that PostgreSQL runs automatically when a specified event (`INSERT`, `UPDATE`, `DELETE`, or `TRUNCATE`) occurs on a table.
-- A trigger has two parts: a trigger function, which holds the logic, and the trigger itself, which binds the function to a table and an event.
-- Triggers can run `BEFORE` or `AFTER` the event, and `FOR EACH ROW` or `FOR EACH STATEMENT`.
-- Inside a row-level trigger function, `NEW` holds the new row and `OLD` holds the old row.
-- Syntax:
+The client may send any subset of `bio`, `phone` and `avatar_url`. The backend checks which fields arrived from an allowed set and builds the `SET` clause from only those. Fields not sent are untouched.
 
 ```sql
-CREATE FUNCTION function_name() RETURNS TRIGGER AS $$
-BEGIN
-  -- logic
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trigger_name
-BEFORE UPDATE ON table_name
-FOR EACH ROW
-EXECUTE FUNCTION function_name();
+UPDATE user_profiles
+SET bio = $1, phone = $2           -- only the fields that were sent
+WHERE user_id = $3
+RETURNING *;
 ```
 
-- Common use case: automatically updating the `updated_at` column.
+Without a `WHERE` clause, an `UPDATE` changes every row.
+
+### Delete
+
+```sql
+DELETE FROM projects
+WHERE id = $1
+RETURNING *;
+```
+
+Without `WHERE`, every row is deleted. What else happens is decided by the foreign keys' `ON DELETE` rules: deleting this project also deletes its tasks and memberships (`CASCADE`). Deleting a user who owns projects fails (`RESTRICT`).
+
+## 12. Triggers
+
+A trigger runs a function automatically when an event happens on a table, and its most common job is keeping `updated_at` correct without any application code.
+
+### The problem
+
+An `UPDATE` changes a row but leaves `updated_at` equal to `created_at`, because the default only applies on insert. Two ways to fix it:
+
+1. In application code: every update query also sets `updated_at = now()`. Easy to forget.
+2. With a trigger: the database does it on every update, for every caller (the lecture's choice).
+
+### How triggers work
+
+- A trigger has two parts: a trigger function holding the logic, and the trigger that binds the function to a table and an event.
+- Events: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`. Timing: `BEFORE` or `AFTER`. Scope: `FOR EACH ROW` or `FOR EACH STATEMENT`.
+- Inside a row-level function, `NEW` is the row about to be written and `OLD` is the previous row.
 
 ```sql
 CREATE FUNCTION set_updated_at() RETURNS TRIGGER AS $$
 BEGIN
-  NEW.updated_at = CURRENT_TIMESTAMP;
+  NEW.updated_at = now();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -477,32 +689,854 @@ FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 ```
 
-### Indexing
+Create one trigger per table (`users`, `user_profiles`, `projects`, `tasks`, and any other table with `updated_at`), each with its own name so it is easy to drop later.
 
-- An index is a separate data structure that PostgreSQL maintains on one or more columns so it can find rows without scanning the whole table.
-- Indexes speed up `SELECT` queries that use `WHERE`, `JOIN`, and `ORDER BY` on the indexed columns, but they slow down writes and use extra storage, because the index must be updated on every `INSERT`, `UPDATE`, and `DELETE`.
-- Primary key and `UNIQUE` constraints automatically create an index. Foreign key columns are not indexed automatically.
-- The default index type is B-tree. PostgreSQL also supports Hash, GIN, GiST, and BRIN indexes.
-- Syntax:
+### In a migration
+
+- Up: create the function, then a trigger on each table.
+- Down: drop the triggers, then the function (the lecture's down section also drops the indexes created in the same migration).
+
+### Verifying
+
+Run an update such as changing a profile's bio, then check the row: `updated_at` now shows the current time, while `created_at` stays unchanged.
+
+## 13. Indexing
+
+An index is a separate lookup structure that lets PostgreSQL find rows without scanning the whole table, at the cost of slower writes and extra storage.
+
+### How it works
+
+- Book analogy: to find chapter 4 you check the index for its page instead of flipping through 50 pages.
+- Without an index: the database does a sequential scan, checking each row in turn wherever it sits on disk. Fine for 6 rows, slow for millions.
+- With an index: a lookup table keeps each indexed value alongside the row's disk location, stored together and in order. The database finds the value quickly and jumps straight to the row. (The default structure is a B-tree; Hash, GIN, GiST and BRIN also exist.)
+- Order matters: an index can be ascending or descending. An index on `created_at DESC` matches a query with `ORDER BY created_at DESC`, so no re-sorting is needed.
+- Primary key and `UNIQUE` columns are indexed automatically. Foreign key columns are not.
+
+### When to create one
+
+The rule of thumb is whether the column appears in a `WHERE` clause, a `JOIN` condition or an `ORDER BY`, and whether that query runs often.
+
+- Every index must be updated on each `INSERT`, `UPDATE` and `DELETE`, which adds overhead that grows with table size.
+- Don't index every column. Start with the frequent queries, monitor, and drop indexes that turn out unused.
+- In a multi-column index, column order matters.
+- Use `EXPLAIN ANALYZE` to check whether a query actually uses an index.
 
 ```sql
-CREATE INDEX index_name ON table_name (column1 order, column2 order);
-```
-
-- A unique index ensures that the values in the column are unique.
-
-```sql
-CREATE UNIQUE INDEX index_name ON table_name (column1 order, column2 order);
-```
-
-- To remove an index:
-
-```sql
+CREATE INDEX index_name ON table_name (column1 DESC);
+CREATE UNIQUE INDEX index_name ON table_name (column1);
 DROP INDEX index_name;
 ```
 
-- Use `EXPLAIN ANALYZE` to check whether a query uses an index.
-- Good practices:
-  - Index columns that are frequently used in `WHERE`, `JOIN`, and `ORDER BY`.
-  - Don't index every column, because each index adds write overhead.
-  - In a multi-column index, the column order matters.
+### Indexes for the project schema
+
+| Index                         | Reason                                                      |
+| ----------------------------- | ----------------------------------------------------------- |
+| `users(email)`                | Finding a user by email in `WHERE` or `JOIN`                |
+| `users(created_at DESC)`      | Default sort of get-all-users                               |
+| `tasks(project_id)`           | Foreign key used in the join that fetches a project's tasks |
+| `tasks(assigned_to)`          | Foreign key used in the join that fetches a user's tasks    |
+| `tasks(created_at DESC)`      | Default sort of get-all-tasks                               |
+| `tasks(status)`               | Filtering tasks by status (`WHERE status = 'pending'`)      |
+| `project_members(project_id)` | Foreign key used in joins                                   |
+| `project_members(user_id)`    | Foreign key used in joins                                   |
+
+Primary keys such as `projects.id` and `users.id` need no extra index.
+
+```sql
+CREATE INDEX idx_users_email           ON users (email);
+CREATE INDEX idx_users_created_at      ON users (created_at DESC);
+CREATE INDEX idx_tasks_project_id      ON tasks (project_id);
+CREATE INDEX idx_tasks_assigned_to     ON tasks (assigned_to);
+CREATE INDEX idx_tasks_created_at      ON tasks (created_at DESC);
+CREATE INDEX idx_tasks_status          ON tasks (status);
+CREATE INDEX idx_project_members_project_id ON project_members (project_id);
+CREATE INDEX idx_project_members_user_id    ON project_members (user_id);
+```
+
+The lecture puts these and the triggers in one migration, with matching `DROP INDEX` lines in the down section. One note: `users.email` is already `UNIQUE`, which PostgreSQL indexes automatically, so `idx_users_email` is redundant in this schema and can be skipped.
+
+## 14. Request flow and key takeaways
+
+Most backend database work is one repeatable loop: read what the client sent, build a query, bind the values as parameters, run it and return the rows.
+
+&#91;embedded content: request path · 6 stages, 4 data-layer steps\]
+
+A request is routed to a handler, passed to a service and then a repository, which talks to PostgreSQL; the rows come back the same way and are serialized to JSON for the front end. Parameter binding is the safety step.
+
+### Takeaways
+
+- Let the database enforce integrity with types, enums, constraints and foreign keys, instead of relying only on application code.
+- Change the schema only through versioned migrations, each with a rollback, and seed test data in its own migration.
+- Never build SQL by concatenating user input; use parameterized queries and whitelist sort columns.
+- Index columns used in frequent `WHERE`, `JOIN` and `ORDER BY`, index foreign keys yourself, and weigh the write overhead.
+- Use `LEFT JOIN` when the related row is optional, and always sort and paginate list endpoints.
+- Maintain `updated_at` with a trigger so no caller can forget it.
+
+This covers about 80% of what a backend engineer does with a database. The rest, such as how B-trees and storage work internally, is optional depth.
+
+# Databases for Backend Engineers: Notes
+
+Nov 24, 2026 · @MK
+
+## 1. Databases and why we need them
+
+A database persists application data across failures, crashes and intentional restarts, and in backend systems database operations are among the most frequent work you do.
+
+### What a database is
+
+- At its core, a database is any structure (program, system, technology or even a file) that lets you perform CRUD (create, read, update, delete) on data and keeps that data across sessions.
+- Persistence means data survives after the program that created it has stopped. A to-do app that reopens with your tasks exactly as you left them is relying on persistence; without it, you would start from nothing every time.
+- Everyday examples of a database:
+  1. Notes in a notebook or text file
+  2. The contact list on a phone
+  3. A list or array of items inside a program
+  4. Key-value entries in a browser's local storage (also session storage and cookies)
+- In backend engineering, "database" means a persistent, disk-based store that supports CRUD.
+
+### Primary vs secondary memory
+
+Where data is stored decides speed, size and cost.
+
+|             | Primary memory (RAM)                                | Secondary memory (HDD / SSD)          |
+| ----------- | --------------------------------------------------- | ------------------------------------- |
+| Speed       | Very fast                                           | Slow by comparison                    |
+| Capacity    | Small (typically 8 to 128 GB on a consumer machine) | Large (typically 512 GB to 2 TB)      |
+| Cost        | Expensive                                           | Relatively cheap                      |
+| Persistence | Lost on restart                                     | Survives restarts                     |
+| Used by     | Caches such as Redis, in-memory caches              | Databases such as PostgreSQL, MongoDB |
+
+- Databases accept slower access in exchange for far more space at lower cost, so traditional relational and non-relational databases are disk based.
+- Caching technologies keep hot data in RAM because reads and writes there are very fast.
+
+## 2. DBMS (Database Management System)
+
+A DBMS is software whose job is to store data and serve CRUD operations on it efficiently, securely and at scale.
+
+### Responsibilities
+
+| Responsibility    | Meaning                                                                                                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data organization | Lay data out so reads, updates and inserts stay efficient                                                                                                |
+| Access            | Provide create, read, update and delete operations                                                                                                       |
+| Integrity         | Keep data accurate, valid and consistent. Example: a payment `amount` column of a numeric type rejects a string like `"something"` at the database level |
+| Security          | Block unauthorized access using users and roles                                                                                                          |
+
+A DBMS also handles scaling and load balancing, but storing data and providing CRUD are its two core duties.
+
+### Why not plain text files?
+
+Early systems stored data in text files. The problems below are why DBMSs were created.
+
+- Parsing: every lookup needs application code that reads the file, splits lines and compares fields. This is slow (more so in JavaScript, Python or Ruby than in Rust) and easy to get wrong, and a mistake can corrupt data.
+- No structure: a text file accepts anything, so you cannot enforce rules such as "this field is numeric". Data fluidity means no consistency guarantee.
+- Unreliable and unsecured: anyone can edit the file, and an improper edit can corrupt it.
+- No concurrency control: two writers at once give an unpredictable result.
+
+Concurrency example. An `amount` field holds 40. Two users read it at the same time. One adds 20 and saves 60; the other subtracts 20 and saves 20. Whoever saves last wins, and which one that is depends on CPU scheduling, so the final value could be 60 or 20 (the correct result would be 40). A DBMS has concurrency mechanisms to produce a consistent result.
+
+A DBMS provides ACID properties (atomicity, consistency, isolation, durability) on data, which removes these disadvantages.
+
+## 3. Types of databases and why PostgreSQL
+
+Relational databases trade flexibility for robustness; non-relational databases do the opposite, and PostgreSQL covers most needs of both.
+
+|                  | Relational                                                     | Non-relational                                              |
+| ---------------- | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| Structure        | Tables of rows and columns; relationships through foreign keys | Collections of entries (documents) of key-value pairs       |
+| Schema           | Predefined and strict; columns and types are decided up front  | None enforced; each document can have a different shape     |
+| Language         | SQL                                                            | Database-specific query APIs                                |
+| Integrity (ACID) | Maintained by the database through the schema                  | Rules must be set by the developer at the application level |
+| Character        | Not flexible but robust                                        | Flexible but error-prone                                    |
+| Examples         | PostgreSQL, MySQL, SQLite, SQL Server                          | MongoDB                                                     |
+
+Terminology mapping (MongoDB vs relational): a table is called a *collection*, and a row is called a *document*.
+
+### When to use which
+
+- Fixed, predefined structure: use a relational database. Example: a CRM stores contacts and sales opportunities, needs accurate and consistent data, and benefits from complex queries over relationships between customers.
+- Changing structure and many formats: a non-relational database fits. Example: a CMS stores articles that may contain images, code blocks or YouTube embeds, so the shape is not known in advance. It is also useful for fast prototyping without maintaining a schema.
+- Trade-off of non-relational: integrity is not enforced by the database, so validation moves into application code, which adds complexity and is easier to break because application code changes often.
+
+### Why PostgreSQL for most projects
+
+1. Open source and free, so companies can host and deploy it on their own servers.
+2. Sticks to the SQL standard, so queries behave the same as in MySQL or SQL Server and migrating to another database later takes only minor changes.
+3. Extensible: the documentation runs to roughly 1,400 pages and covers nearly every use case a typical SaaS meets, plus an extension system for customization.
+4. Reliable and scalable.
+5. Strong JSON support (a `JSON` / `JSONB` data type with good indexing and querying), so dynamic data does not require switching to a non-relational database.
+6. Good indexing and query mechanisms, and support for migrations through external tools.
+
+Performance edges claimed for MySQL only matter once you serve millions of users and are tuning one specific bottleneck, so PostgreSQL is a safe first choice.
+
+## 4. PostgreSQL data types
+
+Pick the type by what the value means: exact money uses `NUMERIC`, free text uses `TEXT`, and timestamps that cross time zones use `TIMESTAMPTZ`.
+
+### Numeric
+
+| Type                  | Size / range                          | Use for                                                                                | Example values     |
+| --------------------- | ------------------------------------- | -------------------------------------------------------------------------------------- | ------------------ |
+| `SERIAL`              | 4-byte auto-incrementing integer      | Auto-generated IDs; you omit it on insert                                              | `1`, `2`, `3`      |
+| `BIGSERIAL`           | 8-byte auto-incrementing integer      | IDs for tables that may hold a very large number of rows (common choice in production) | `1`, `2`, `3`      |
+| `SMALLINT`            | 2 bytes, -32768 to 32767              | Age, small counters                                                                    | `25`, `1200`       |
+| `INTEGER`             | 4 bytes, about ±2.1 billion           | Quantities, general counts                                                             | `50000`, `-300`    |
+| `BIGINT`              | 8 bytes, about ±9.2 quintillion       | View counts, millisecond timestamps                                                    | `9876543210`       |
+| `DECIMAL` / `NUMERIC` | Exact; identical in PostgreSQL        | Money, prices, anything needing exact precision                                        | `99.99`, `1500.50` |
+| `REAL`                | 4 bytes, about 6 digits, approximate  | Measurements such as temperature                                                       | `36.6`, `0.0025`   |
+| `DOUBLE PRECISION`    | 8 bytes, about 15 digits, approximate | Scientific values, coordinates                                                         | `12.9715987`       |
+
+- `NUMERIC(10, 2)`: precision 10 means at most 10 digits in total; scale 2 means exactly 2 digits after the decimal point. So `12345678.90` fits and `123456789.00` does not.
+- Exact vs floating point: use `NUMERIC` when small discrepancies cause real damage (prices). Use `REAL` or `DOUBLE PRECISION` when tiny errors do not matter (an area like 567.8987). Floating point is faster to store and compute, which is why scientific work prefers it.
+
+### Text
+
+| Type         | Behavior                                                            | Guidance                                                                        |
+| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `CHAR(n)`    | Fixed length; shorter values are padded with spaces                 | Only when every value has the same length (country codes `'IN'`, weekday codes) |
+| `VARCHAR(n)` | Variable length up to `n`; no padding; longer values raise an error | Only when the database must enforce a maximum                                   |
+| `TEXT`       | Variable length, no declared limit                                  | Default choice for names, descriptions, comments                                |
+
+Prefer `TEXT` over `VARCHAR(255)`:
+
+- PostgreSQL has no performance difference between them, and its documentation recommends `TEXT`.
+- `255` is a MySQL convention. In PostgreSQL it is a random number that misleads new readers into hunting for its meaning.
+- Raising a limit later needs a database migration touching live data, which is risky.
+- Enforce length in application code instead, so migrations stay simple. Backend engineers reach the database through drivers and application code, so this is natural.
+
+### Date and time
+
+| Type          | Stores                                                                           | Example                           |
+| ------------- | -------------------------------------------------------------------------------- | --------------------------------- |
+| `DATE`        | Date only                                                                        | `'2026-10-19'`                    |
+| `TIME`        | Time of day only (`TIME WITH TIME ZONE` also exists)                             | `'09:30:00'`                      |
+| `TIMESTAMP`   | Date and time, no time zone                                                      | `'2026-10-19 14:30:00'`           |
+| `TIMESTAMPTZ` | Date and time with zone awareness; stored in UTC, shown in the session time zone | `'2026-10-19 14:30:00+05:30'`     |
+| `INTERVAL`    | A span of time                                                                   | `'1 day'`, `'2 hours 30 minutes'` |
+
+Use `TIMESTAMPTZ` for `created_at` and `updated_at` columns.
+
+### Other types
+
+| Type               | Notes                                                                                                                                                                     | Example                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `BOOLEAN` / `BOOL` | `TRUE` or `FALSE`                                                                                                                                                         | `TRUE`                                   |
+| `UUID`             | Native type, popular for primary keys. Generate with the built-in `gen_random_uuid()` (the `uuid-ossp` extension is optional and must be enabled with `CREATE EXTENSION`) | `'6e6a6c6f-6b6d-4a6e-866f-6c6d6e6f6a6c'` |
+| `ENUM`             | A custom type with a fixed set of allowed values, created with `CREATE TYPE`                                                                                              | `'OPEN'`, `'CLOSED'`, `'IN_PROGRESS'`    |
+| `JSON`             | Stored as plain text; keeps the input exactly                                                                                                                             | `'{"name": "John", "age": 30}'`          |
+| `JSONB`            | Converted to PostgreSQL's internal binary format; faster to query and index. Usually the right choice; PostgreSQL-specific, not SQL standard                              | `'{"name": "John", "age": 30}'`          |
+| `ARRAY`            | Ordered values of one type (all elements must share a type)                                                                                                               | `'{1,2,3}'` or `ARRAY['a','b']`          |
+| `XML`              | PostgreSQL has a native `xml` type                                                                                                                                        | `'<name>John</name>'`                    |
+| `POINT`            | A point in 2D space                                                                                                                                                       | `'(1, 2)'`                               |
+| `MACADDR`          | A MAC address                                                                                                                                                             | `'00:11:22:33:44:55'`                    |
+| `INET`             | An IPv4 or IPv6 address                                                                                                                                                   | `'192.168.1.1'`                          |
+
+Network, geometric and XML types are rarely used in typical backends; see the official documentation if you need them.
+
+## 5. Schema design fundamentals
+
+A good schema pushes validity checks into the database: strict types, enums, constraints and defaults, with consistent names.
+
+### Naming conventions
+
+- Table names are plural and `snake_case`: `users`, `posts`, `comments`, `user_profiles`. (Some teams prefer singular; the industry norm is plural. Follow your team.)
+- Column names are descriptive and `snake_case`: `first_name`, `password_hash`, `created_at`.
+- PostgreSQL folds unquoted identifiers to lowercase, so `FullName` and `fullname` are the same column. Keeping everything lowercase `snake_case` avoids double quotes everywhere in application code.
+
+### Enums as column types
+
+An enum is a custom type with a predefined set of allowed values. Any other value is rejected by the database.
+
+```sql
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
+```
+
+Two benefits:
+
+1. Integrity: the database validates the value, so an invalid string causes a database-level error even if application validation misses it.
+2. Documentation: anyone reading the migration sees every allowed value at a glance. With a plain `TEXT` column they would have to search all application code.
+
+Give an enum column a sensible default, such as `DEFAULT 'active'`. Internally each value is stored compactly instead of as the full string.
+
+### Primary keys
+
+- A primary key uniquely identifies each row. It implies `NOT NULL` and `UNIQUE`, and PostgreSQL indexes it automatically.
+- Generate it with `SERIAL` / `BIGSERIAL`, or use `UUID` with a default of `gen_random_uuid()`.
+- By convention the column is named `id`.
+
+```sql
+id UUID PRIMARY KEY DEFAULT gen_random_uuid()
+```
+
+### Foreign keys
+
+A foreign key is a column that references another table's primary key, written with `REFERENCES`. It rejects values that do not exist in the referenced table. See section 6 for relationships.
+
+### Constraints
+
+Constraints protect a field from invalid data. Every violation is a database-level error.
+
+| Constraint    | Effect                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| `NOT NULL`    | The column cannot be `NULL`                                                                 |
+| `UNIQUE`      | No two rows share a value (example: `email`)                                                |
+| `CHECK`       | A custom condition must hold (example: `priority INTEGER CHECK (priority BETWEEN 1 AND 5)`) |
+| `PRIMARY KEY` | Unique and not null; identifies the row                                                     |
+| `FOREIGN KEY` | Value must exist in the referenced column of another table                                  |
+
+- Columns are nullable by default. Add `NOT NULL` to most of them (over 70% of columns in a typical table). Automated scripts can have bugs, and without the constraint they quietly fill the table with nulls. Leave a column nullable only when absence is meaningful (a project description, a user's bio).
+
+### Default values
+
+A default applies when an insert omits the column. It can be a constant or an expression.
+
+```sql
+created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+status project_status NOT NULL DEFAULT 'active',
+priority INTEGER NOT NULL DEFAULT 1
+```
+
+### Timestamps
+
+Keep `created_at` (when the row first appeared) and `updated_at` (last change) on every table. Use `TIMESTAMPTZ`. `updated_at` also enables sorts like "recently changed first". Section 12 shows how to maintain it automatically.
+
+### Hashing credentials
+
+Never store passwords, PINs or other secrets in plain text. The lecture stores a `password_hash` column and hashes in backend code. PostgreSQL can also hash with the `pgcrypto` extension:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+INSERT INTO users (username, password)
+VALUES ('john', crypt('john', gen_salt('bf')));
+```
+
+`crypt()` takes the plain value and a salt, and `gen_salt('bf')` generates a bcrypt salt.
+
+## 6. Relationships and referential integrity
+
+Relationships link rows through a foreign key that references a primary key; the three shapes differ in where the key sits and what constrains it.
+
+| Relationship | Meaning                                                    | How to implement                                                         |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
+| One-to-one   | A row in A relates to at most one row in B                 | Foreign key in B that is `UNIQUE`, or the foreign key is B's primary key |
+| One-to-many  | A row in A relates to many rows in B; each B row has one A | Foreign key in the "many" table (B) referencing A's primary key          |
+| Many-to-many | Many A rows relate to many B rows                          | Junction table with a foreign key to each, and a composite primary key   |
+
+### One-to-one
+
+Split data into a second table when it will grow or change on a different schedule. Example: user profile details (avatar, bio, phone, later social links) live in `user_profiles`, so the core `users` table is not touched by every new profile field.
+
+```sql
+-- Option A: separate id, unique foreign key
+CREATE TABLE profiles (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT
+);
+
+-- Option B (used in the lecture): the foreign key is also the primary key
+CREATE TABLE user_profiles (
+  user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  bio TEXT
+);
+```
+
+Option B drops the extra `id`, because primary-key uniqueness already guarantees one profile per user.
+
+### One-to-many
+
+One project has many tasks; each task belongs to one project. The foreign key is a plain column (not unique) on the "many" side.
+
+```sql
+CREATE TABLE posts (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL
+);
+```
+
+### Many-to-many
+
+A test: look at it from both sides. A user can be on many projects, and a project can have many users, so the link needs its own table (a junction, linking, join or bridge table). The pair of foreign keys forms a composite primary key, which prevents the same pair appearing twice and is never null.
+
+```sql
+CREATE TABLE post_tags (
+  post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+  tag_id INT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (post_id, tag_id)
+);
+```
+
+Data that describes the link itself (for example a member's `role` in a project) belongs in the junction table.
+
+### Referential integrity
+
+- A foreign key value must always refer to an existing row. Inserting a nonexistent value is rejected, even if it is a validly formatted UUID.
+- Deleting a referenced row that still has dependents is rejected unless a cascading action is set.
+
+### `ON DELETE` actions
+
+| Action        | Effect when the referenced row is deleted                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------ |
+| `RESTRICT`    | Block the delete if dependent rows exist                                                                     |
+| `NO ACTION`   | Default. Rejects the delete if dependents exist, but the check can be deferred to the end of the transaction |
+| `CASCADE`     | Delete dependent rows too                                                                                    |
+| `SET NULL`    | Set the foreign key to `NULL` (errors if the column is `NOT NULL`)                                           |
+| `SET DEFAULT` | Set the foreign key to its default value                                                                     |
+
+The same options exist for `ON UPDATE`. Example choice: `projects.owner_id ... ON DELETE RESTRICT` means a user who owns projects cannot be deleted until those projects are handled.
+
+## 7. Case study: project management platform schema
+
+The lecture models five tables, three enums and four relationship patterns for a project management platform. The SQL below is reconstructed from the lecture's description.
+
+### Tables and relationships
+
+| Table             | Relationship                                | Key design choice                                                                                 |
+| ----------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `users`           | Parent of everything else                   | `email` is `UNIQUE`; stores `password_hash`, never the password                                   |
+| `user_profiles`   | One-to-one with `users`                     | `user_id` is both primary key and foreign key; avatar, bio, phone are nullable                    |
+| `projects`        | Many projects per owner (`users`)           | `owner_id ... ON DELETE RESTRICT`; `status` enum defaults to `active`                             |
+| `tasks`           | One-to-many from `projects`                 | `project_id ... ON DELETE CASCADE`; `assigned_to ... ON DELETE SET NULL`; `priority` check 1 to 5 |
+| `project_members` | Many-to-many between `users` and `projects` | Composite primary key `(project_id, user_id)`; `role` enum defaults to `member`                   |
+
+Every table has `created_at` and `updated_at` (`TIMESTAMPTZ`, default `now()`).
+
+### Up migration
+
+```sql
+-- enums
+CREATE TYPE project_status AS ENUM ('active', 'completed', 'archived');
+CREATE TYPE task_status    AS ENUM ('pending', 'in_progress', 'completed', 'cancelled');
+CREATE TYPE member_role    AS ENUM ('owner', 'admin', 'member');
+
+CREATE TABLE users (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         TEXT NOT NULL UNIQUE,
+  full_name     TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- one-to-one with users
+CREATE TABLE user_profiles (
+  user_id    UUID PRIMARY KEY REFERENCES users(id),
+  avatar_url TEXT,
+  bio        TEXT,
+  phone      TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE projects (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name        TEXT NOT NULL,
+  description TEXT,
+  status      project_status NOT NULL DEFAULT 'active',
+  owner_id    UUID NOT NULL REFERENCES users ON DELETE RESTRICT,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- one-to-many from projects
+CREATE TABLE tasks (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id  UUID NOT NULL REFERENCES projects ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT,
+  priority    INTEGER NOT NULL DEFAULT 1 CHECK (priority BETWEEN 1 AND 5),
+  status      task_status NOT NULL DEFAULT 'pending',
+  due_date    DATE,
+  assigned_to UUID REFERENCES users ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- many-to-many linking table
+CREATE TABLE project_members (
+  project_id UUID NOT NULL REFERENCES projects ON DELETE CASCADE,
+  user_id    UUID NOT NULL REFERENCES users ON DELETE CASCADE,
+  role       member_role NOT NULL DEFAULT 'member',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, user_id)
+);
+```
+
+### Down migration
+
+Undo everything in reverse order: tables that reference others first, types last.
+
+```sql
+DROP TABLE project_members;
+DROP TABLE tasks;
+DROP TABLE projects;
+DROP TABLE user_profiles;
+DROP TABLE users;
+DROP TYPE member_role;
+DROP TYPE task_status;
+DROP TYPE project_status;
+```
+
+### Why these choices
+
+- `ON DELETE RESTRICT` on `owner_id`: a user cannot be deleted while they own projects. `CASCADE` would delete the projects too; `SET NULL` would fail because the column is `NOT NULL`.
+- `ON DELETE CASCADE` on `tasks.project_id`: deleting a project removes its tasks. `NOT NULL` also means no orphan task can exist.
+- `ON DELETE SET NULL` on `tasks.assigned_to`: deleting a user keeps their tasks and just unassigns them.
+- Composite key on `project_members`: user 1 in project 2 is one fact that cannot repeat. Role is stored here because it only exists when a user is part of a project.
+- Foreign key constraint: you cannot assign a task to a UUID that is not in `users`.
+
+## 8. Migrations
+
+A migration is a versioned, committed change to the database (mostly schema, sometimes data), so every change is tracked and reversible instead of typed into a GUI.
+
+### Why not run SQL from a GUI?
+
+In production you cannot just open a tool and execute queries: there is no record of what changed, who changed it or when, and no way to version or roll back the database state. Migrations give you both.
+
+### How they work
+
+- Each change is a numbered or timestamped SQL file in a folder such as `db/migrations/`, committed to Git alongside the code.
+- A file has an up section that applies the change (create table, create type, create index) and a down section that reverts exactly that change. Some modern approaches skip down migrations, but they are the standard way and enable rollback.
+- A migration tool (DBMate, Flyway, Liquibase, Alembic, Prisma Migrate, golang-migrate) runs pending files in order and records the current version in a table, so each runs only once. DBMate keeps this in `schema_migrations`.
+- Files are ordered by their names. Timestamps keep one consistent sequence.
+- To revert, run the down migration to return to the previous state.
+
+### DBMate workflow
+
+1. Put the connection string in `.env`: `DATABASE_URL=postgres://...`
+2. Create a migration: `dbmate new create_users_table`. It creates `db/migrations/<timestamp>_create_users_table.sql`.
+3. Fill in the file:
+
+```sql
+-- migrate:up
+CREATE TABLE users ( ... );
+
+-- migrate:down
+DROP TABLE users;
+```
+
+1. Apply: `dbmate up`. Roll back the latest migration: `dbmate rollback`.
+2. Inspect the result in a GUI client (the lecture uses TablePlus). The `schema_migrations` table shows the current version.
+
+If the tool re-ran old files, PostgreSQL would error with "table already exists". Tracking the version is what lets it start from where it left off.
+
+### When to write a migration
+
+New features with schema changes, performance fixes such as indexes, new constraints, keeping all environments in sync, and moving to a new server or engine.
+
+### Standard procedure
+
+1. Write the migration with a rollback.
+2. Back up production before applying.
+3. Test locally, then staging, then production.
+4. Verify; roll back if it fails.
+
+### Good practices
+
+- Keep files small and simple, with one naming convention and a consistent order.
+- Commit migration files to the repository.
+- Use separate migrations for different concerns (schema, seed data, indexes and triggers).
+
+## 9. Seeding data
+
+Seeding fills a development or test database with sample data so you can test APIs before real users exist; keep it in its own migration file.
+
+- Production data arrives through normal user flows (sign-up forms, project forms). In development you need test data instead.
+- Seed with a SQL script or program that inserts rows. Best practice is a separate migration, for example `dbmate new seed_data`, which sorts after the schema migration because its timestamp is later. Run it with `dbmate up`.
+- Never seed test data into production.
+
+### Technique: chained CTEs
+
+A common table expression (CTE) names an intermediate result so a multi-step insert reads cleanly. Each step inserts rows and returns what the next step needs:
+
+```sql
+WITH inserted_users AS (
+  INSERT INTO users (email, full_name, password_hash)
+  VALUES
+    ('alice@example.com', 'Alice Brown', 'hash1'),
+    ('john@example.com',  'John Doe',    'hash2')
+  RETURNING id, email
+),
+inserted_profiles AS (
+  INSERT INTO user_profiles (user_id, avatar_url, bio, phone)
+  SELECT
+    id,
+    'https://example.com/avatar.png',
+    CASE email
+      WHEN 'alice@example.com' THEN 'Designer who loves charts'
+      WHEN 'john@example.com'  THEN 'Backend engineer'
+      ELSE 'Team member'
+    END,
+    '+1-555-0100'
+  FROM inserted_users
+  RETURNING user_id
+)
+INSERT INTO projects (name, description, owner_id)
+SELECT 'Website redesign', 'Seeded project', id
+FROM inserted_users
+WHERE email = 'alice@example.com';
+```
+
+- `RETURNING id, email` hands the generated IDs to the next step, so you never hard-code UUIDs.
+- `INSERT ... SELECT ... FROM inserted_users` builds profile rows from the users just created.
+- `CASE` varies the sample data per row.
+
+Projects, tasks and project members are seeded the same way. Afterwards, open the tables in your GUI client to confirm rows exist.
+
+## 10. Querying data
+
+`SELECT` retrieves rows; clauses are optional except `SELECT` itself, but must appear in a fixed order.
+
+### SELECT syntax
+
+```sql
+SELECT column1, column2        -- columns or expressions; * means all
+FROM table_name alias          -- the table to read (an alias is a short name)
+LEFT JOIN other_table o        -- INNER JOIN, LEFT JOIN, RIGHT JOIN
+  ON alias.id = o.alias_id     -- join condition
+WHERE condition                -- filters rows before grouping
+GROUP BY column1               -- groups rows; used with COUNT, SUM, AVG
+HAVING condition               -- filters groups after grouping
+ORDER BY column1 ASC | DESC    -- ascending by default
+LIMIT count                    -- max rows returned
+OFFSET start;                  -- rows to skip (pagination)
+```
+
+Write the `FROM` and `JOIN` part first when composing, so you know where the data comes from before choosing what to select.
+
+### Joins
+
+- `INNER JOIN` returns a row only when both tables match. If a user has no profile row, that user disappears from the result.
+- `LEFT JOIN` keeps every row of the left table even without a match. Use it when the related row is optional (a user who never edited their profile).
+- Embedding a related row as JSON in one query saves the client a second API call:
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+ORDER BY u.created_at DESC;
+```
+
+`to_jsonb(up.*)` is a PostgreSQL function that turns the joined profile row into a JSON object named `profile`.
+
+### Result order is not guaranteed
+
+Without `ORDER BY`, rows come back in no defined order. Always sort list endpoints, usually by `created_at DESC` so the newest items come first.
+
+### Parameterized queries
+
+A parameterized query sends the SQL text and the values separately. The text holds numbered placeholders (`$1`, `$2`), and values are supplied at execution time.
+
+- Values are always treated as data, never as SQL, so input like `'; DELETE FROM users; --` is just a harmless string. This prevents SQL injection.
+- The unsafe alternative is building the query by concatenating strings. Never do that with user input.
+- In SQL itself:
+
+```sql
+PREPARE get_user (UUID) AS
+SELECT * FROM users WHERE id = $1;
+
+EXECUTE get_user('6e6a6c6f-6b6d-4a6e-866f-6c6d6e6f6a6c');
+```
+
+- In application code, database drivers and ORMs accept the query text and an array of values as separate arguments, so you rarely write `PREPARE` yourself. GUI clients such as TablePlus also prompt for parameter values.
+- Parameters only replace values. Column names and sort directions cannot be parameters, so allow them from a whitelist (section 11).
+
+## 11. Mapping APIs to SQL
+
+Each REST endpoint becomes one parameterized query, and the backend's job is to read the request, build the query, pass values as parameters and return rows.
+
+| Endpoint                | Query                                                                |
+| ----------------------- | -------------------------------------------------------------------- |
+| `GET /v1/users`         | `SELECT` with `LEFT JOIN` profile, optional filter, sort, pagination |
+| `GET /v1/users/:userId` | Same select plus `WHERE u.id = $1`                                   |
+| `POST /v1/users`        | `INSERT ... RETURNING *`                                             |
+| `PATCH` profile         | `UPDATE user_profiles SET ... WHERE user_id = $n RETURNING *`        |
+| `DELETE`                | `DELETE ... WHERE ... RETURNING *`                                   |
+
+### Get all users
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+ORDER BY u.created_at DESC;
+```
+
+### Get one user
+
+The user ID arrives as a dynamic URL parameter and goes into the query as a parameter, never concatenated.
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+WHERE u.id = $1;
+```
+
+### Dynamic filter, sort and pagination
+
+List endpoints (users, projects, tasks) usually support filtering, sorting and pagination together. The backend reads the query parameters, applies defaults for missing ones, and builds the SQL at runtime.
+
+| Query parameter | If missing   | Notes                                                      |
+| --------------- | ------------ | ---------------------------------------------------------- |
+| `page`          | 1            | The user sees pages from 1                                 |
+| `limit`         | 10 (or 20)   | Page size                                                  |
+| `letter`        | No filter    | Add the `WHERE` clause only if sent                        |
+| `sort_by`       | `created_at` | Allow only a whitelist: `full_name`, `email`, `created_at` |
+| `sort_order`    | `DESC`       | `ASC` or `DESC` only                                       |
+
+The finished query for filter by first letter, sort and page 1:
+
+```sql
+SELECT u.*, to_jsonb(up.*) AS profile
+FROM users u
+LEFT JOIN user_profiles up ON u.id = up.user_id
+WHERE u.full_name ILIKE $1 || '%'    -- $1 = 'j'; ILIKE ignores case
+ORDER BY u.email ASC                 -- whitelisted column and direction
+LIMIT $2 OFFSET $3;                  -- $2 = limit, $3 = (page - 1) * limit
+```
+
+- `ILIKE 'j%'` matches names starting with J, in any case.
+- Page to offset: the user sees page 1, but the database offset starts at 0, so `OFFSET = (page - 1) * limit`. Page 2 with limit 1 is offset 1.
+- Sort fields are not values. In the lecture, TablePlus substitutes parameter text, so the column and direction were passed as parameters (with the table alias, `u.email`) and it worked. With a real driver, placeholders replace values only. Choose the column and direction from a whitelist in code, put them into the SQL text, and keep every user-supplied value as a parameter.
+- Always paginate list endpoints unless the UI has a specific reason not to.
+
+### Create a user
+
+```sql
+INSERT INTO users (email, full_name, password_hash)
+VALUES ($1, $2, $3)
+RETURNING *;
+```
+
+`RETURNING *` sends back the created row, including database-generated values like `id` and `created_at`, so the response needs no second query.
+
+### Partial update (PATCH)
+
+The client may send any subset of `bio`, `phone` and `avatar_url`. The backend checks which fields arrived from an allowed set and builds the `SET` clause from only those. Fields not sent are untouched.
+
+```sql
+UPDATE user_profiles
+SET bio = $1, phone = $2           -- only the fields that were sent
+WHERE user_id = $3
+RETURNING *;
+```
+
+Without a `WHERE` clause, an `UPDATE` changes every row.
+
+### Delete
+
+```sql
+DELETE FROM projects
+WHERE id = $1
+RETURNING *;
+```
+
+Without `WHERE`, every row is deleted. What else happens is decided by the foreign keys' `ON DELETE` rules: deleting this project also deletes its tasks and memberships (`CASCADE`). Deleting a user who owns projects fails (`RESTRICT`).
+
+## 12. Triggers
+
+A trigger runs a function automatically when an event happens on a table, and its most common job is keeping `updated_at` correct without any application code.
+
+### The problem
+
+An `UPDATE` changes a row but leaves `updated_at` equal to `created_at`, because the default only applies on insert. Two ways to fix it:
+
+1. In application code: every update query also sets `updated_at = now()`. Easy to forget.
+2. With a trigger: the database does it on every update, for every caller (the lecture's choice).
+
+### How triggers work
+
+- A trigger has two parts: a trigger function holding the logic, and the trigger that binds the function to a table and an event.
+- Events: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`. Timing: `BEFORE` or `AFTER`. Scope: `FOR EACH ROW` or `FOR EACH STATEMENT`.
+- Inside a row-level function, `NEW` is the row about to be written and `OLD` is the previous row.
+
+```sql
+CREATE FUNCTION set_updated_at() RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER users_set_updated_at
+BEFORE UPDATE ON users
+FOR EACH ROW
+EXECUTE FUNCTION set_updated_at();
+```
+
+Create one trigger per table (`users`, `user_profiles`, `projects`, `tasks`, and any other table with `updated_at`), each with its own name so it is easy to drop later.
+
+### In a migration
+
+- Up: create the function, then a trigger on each table.
+- Down: drop the triggers, then the function (the lecture's down section also drops the indexes created in the same migration).
+
+### Verifying
+
+Run an update such as changing a profile's bio, then check the row: `updated_at` now shows the current time, while `created_at` stays unchanged.
+
+## 13. Indexing
+
+An index is a separate lookup structure that lets PostgreSQL find rows without scanning the whole table, at the cost of slower writes and extra storage.
+
+### How it works
+
+- Book analogy: to find chapter 4 you check the index for its page instead of flipping through 50 pages.
+- Without an index: the database does a sequential scan, checking each row in turn wherever it sits on disk. Fine for 6 rows, slow for millions.
+- With an index: a lookup table keeps each indexed value alongside the row's disk location, stored together and in order. The database finds the value quickly and jumps straight to the row. (The default structure is a B-tree; Hash, GIN, GiST and BRIN also exist.)
+- Order matters: an index can be ascending or descending. An index on `created_at DESC` matches a query with `ORDER BY created_at DESC`, so no re-sorting is needed.
+- Primary key and `UNIQUE` columns are indexed automatically. Foreign key columns are not.
+
+### When to create one
+
+The rule of thumb is whether the column appears in a `WHERE` clause, a `JOIN` condition or an `ORDER BY`, and whether that query runs often.
+
+- Every index must be updated on each `INSERT`, `UPDATE` and `DELETE`, which adds overhead that grows with table size.
+- Don't index every column. Start with the frequent queries, monitor, and drop indexes that turn out unused.
+- In a multi-column index, column order matters.
+- Use `EXPLAIN ANALYZE` to check whether a query actually uses an index.
+
+```sql
+CREATE INDEX index_name ON table_name (column1 DESC);
+CREATE UNIQUE INDEX index_name ON table_name (column1);
+DROP INDEX index_name;
+```
+
+### Indexes for the project schema
+
+| Index                         | Reason                                                      |
+| ----------------------------- | ----------------------------------------------------------- |
+| `users(email)`                | Finding a user by email in `WHERE` or `JOIN`                |
+| `users(created_at DESC)`      | Default sort of get-all-users                               |
+| `tasks(project_id)`           | Foreign key used in the join that fetches a project's tasks |
+| `tasks(assigned_to)`          | Foreign key used in the join that fetches a user's tasks    |
+| `tasks(created_at DESC)`      | Default sort of get-all-tasks                               |
+| `tasks(status)`               | Filtering tasks by status (`WHERE status = 'pending'`)      |
+| `project_members(project_id)` | Foreign key used in joins                                   |
+| `project_members(user_id)`    | Foreign key used in joins                                   |
+
+Primary keys such as `projects.id` and `users.id` need no extra index.
+
+```sql
+CREATE INDEX idx_users_email           ON users (email);
+CREATE INDEX idx_users_created_at      ON users (created_at DESC);
+CREATE INDEX idx_tasks_project_id      ON tasks (project_id);
+CREATE INDEX idx_tasks_assigned_to     ON tasks (assigned_to);
+CREATE INDEX idx_tasks_created_at      ON tasks (created_at DESC);
+CREATE INDEX idx_tasks_status          ON tasks (status);
+CREATE INDEX idx_project_members_project_id ON project_members (project_id);
+CREATE INDEX idx_project_members_user_id    ON project_members (user_id);
+```
+
+The lecture puts these and the triggers in one migration, with matching `DROP INDEX` lines in the down section. One note: `users.email` is already `UNIQUE`, which PostgreSQL indexes automatically, so `idx_users_email` is redundant in this schema and can be skipped.
+
+## 14. Request flow and key takeaways
+
+Most backend database work is one repeatable loop: read what the client sent, build a query, bind the values as parameters, run it and return the rows.
+
+A request is routed to a handler, passed to a service and then a repository, which talks to PostgreSQL; the rows come back the same way and are serialized to JSON for the front end. Parameter binding is the safety step.
+
+This covers about 80% of what a backend engineer does with a database. The rest, such as how B-trees and storage work internally, is optional depth.
